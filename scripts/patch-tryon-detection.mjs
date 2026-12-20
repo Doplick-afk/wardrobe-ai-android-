@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const path = 'www/index.html';
 let html = readFileSync(path, 'utf8');
 
-const helperPattern = /function tryonClassMatches[\s\\S]*?(?=async function runRealTryon)/;
+const helperPattern = /function tryonClassMatches[\s\S]*?(?=async function runRealTryon)/;
 if (!helperPattern.test(html)) throw new Error('Could not locate try-on detection helpers');
 
 const helpers = [
