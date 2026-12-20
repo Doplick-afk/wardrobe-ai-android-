@@ -7,5 +7,18 @@ const kotlinMain=join(javaDir,'MainActivity.kt');if(existsSync(kotlinMain))unlin
 const gradle=join(app,'build.gradle');let content=readFileSync(gradle,'utf8');
 const deps=["    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'"];
 for(const dep of deps){const artifact=dep.match(/implementation '([^:]+:[^:]+)/)[1];if(!content.includes(artifact))content=content.replace(/dependencies\s*\{/,m=>m+"\n"+dep);}
-writeFileSync(gradle,content);mkdirSync(join(app,'src/main/assets'),{recursive:true});
+writeFileSync(gradle,content);
+const variables=join(root,'android/variables.gradle');
+if(existsSync(variables)){
+  let v=readFileSync(variables,'utf8');
+  if(/minSdkVersion\\s*=\\s*\\d+/.test(v)){
+    v=v.replace(/minSdkVersion\\s*=\\s*\\d+/, 'minSdkVersion = 24');
+  } else {
+    throw new Error('Could not locate minSdkVersion in android/variables.gradle');
+  }
+  writeFileSync(variables,v);
+} else {
+  throw new Error('Generated Android variables.gradle is missing');
+}
+mkdirSync(join(app,'src/main/assets'),{recursive:true});
 console.log('Native fashion ONNX runtime configured.');
