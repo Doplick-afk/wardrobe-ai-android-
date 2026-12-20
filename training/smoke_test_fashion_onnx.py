@@ -33,4 +33,5 @@ for meta, value in zip(session.get_outputs(), outputs):
                     "max": float(arr.max()) if arr.size else None})
 print(json.dumps({"input": {"name": image_input.name, "shape": [1,3,height,width],
                             "declared_shape": shape, "type": image_input.type},
+                  "metadata": session.get_modelmeta().custom_metadata_map,
                   "outputs": summary}, indent=2))
