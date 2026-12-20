@@ -5,7 +5,7 @@ mkdirSync(javaDir,{recursive:true});
 for(const name of ['WardrobeVisionPlugin.java','MainActivity.java'])writeFileSync(join(javaDir,name),readFileSync(join(root,'android-src',name),'utf8'));
 const kotlinMain=join(javaDir,'MainActivity.kt');if(existsSync(kotlinMain))unlinkSync(kotlinMain);
 const gradle=join(app,'build.gradle');let content=readFileSync(gradle,'utf8');
-const deps=["    implementation 'com.google.mlkit:image-labeling:17.0.9'","    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'"];
+const deps=["    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'"];
 for(const dep of deps){const artifact=dep.match(/implementation '([^:]+:[^:]+)/)[1];if(!content.includes(artifact))content=content.replace(/dependencies\s*\{/,m=>m+"\n"+dep);}
 writeFileSync(gradle,content);mkdirSync(join(app,'src/main/assets'),{recursive:true});
 console.log('Native fashion ONNX runtime configured.');
