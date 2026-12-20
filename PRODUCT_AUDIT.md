@@ -47,7 +47,7 @@ The CI check validates:
 ## Next engineering priorities
 
 1. Run the new CI validation and Android build; fix every failing check.
-2. Validate the bundled ML Kit bridge on a real Android phone with airplane mode enabled; refine garment-label mapping and confidence thresholds.
+2. Validate the bundled fashion ONNX bridge on a real Android phone with airplane mode enabled; refine output decoding, garment-label mapping, and confidence thresholds.
 3. Verify fashion ONNX output tensor shapes and decoder behavior on Android; add segmentation-mask decoding and aspect-preserving preprocessing.
 4. Integrate a compatible on-device virtual try-on model only after checking its license and Android memory/runtime requirements.
 5. Run the Fashionpedia fine-tuning pipeline on a suitable GPU, evaluate class-level metrics, and promote only a validated checkpoint; add pose/person segmentation, garment masking, model versioning, and offline inference tests.
