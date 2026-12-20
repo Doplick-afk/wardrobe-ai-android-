@@ -92,15 +92,19 @@ public class WardrobeTryOnPlugin extends Plugin {
         Bitmap personFit=null, garmentFit=null, maskFit=null, blurred=null, resultSquare=null, crop=null, generated=null, outputBitmap=null;
         OnnxTensor personTensor=null, garmentTensor=null, maskTensor=null;
         OrtSession.Result outputs=null;
+        String stage="decode-input-images";
         try {
             personRaw=decode(personData);garmentRaw=decode(garmentData);maskRaw=decode(maskData);
             if(personRaw==null||garmentRaw==null||maskRaw==null)throw new IllegalArgumentException("Не удалось прочитать одно из изображений.");
+            stage="resize-person-and-garment";
             person=limitSize(personRaw,MAX_OUTPUT_SIDE);
             garment=limitSize(garmentRaw,1200);
             mask=Bitmap.createScaledBitmap(maskRaw,person.getWidth(),person.getHeight(),true);
+            stage="protect-face-region";
             Bitmap faceSafeMask=protectFaceRegion(person,mask);
             recycle(mask);mask=faceSafeMask;
 
+            stage="prepare-model-inputs";
             Fit pFit=fitSquare(person,Color.rgb(114,114,114));
             Fit gFit=fitSquare(garment,Color.rgb(245,245,245));
             Fit mFit=fitSquare(mask,Color.BLACK);
@@ -130,15 +134,20 @@ public class WardrobeTryOnPlugin extends Plugin {
                 garmentValues[2*SIZE*SIZE+i]=gb/127.5f-1f;
             }
 
+            stage="create-onnx-tensors";
             OrtEnvironment env=OrtEnvironment.getEnvironment();
             personTensor=OnnxTensor.createTensor(env,FloatBuffer.wrap(personValues),new long[]{1,3,SIZE,SIZE});
             garmentTensor=OnnxTensor.createTensor(env,FloatBuffer.wrap(garmentValues),new long[]{1,3,SIZE,SIZE});
             maskTensor=OnnxTensor.createTensor(env,FloatBuffer.wrap(maskValues),new long[]{1,1,SIZE,SIZE});
+            stage="load-vton-onnx-model";
             File modelFile=ensureModel();
             try(OrtSession session=env.createSession(modelFile.getAbsolutePath(),new OrtSession.SessionOptions())){
                 Map<String,OnnxTensor> inputs=new HashMap<>();
                 inputs.put("person_agnostic",personTensor);inputs.put("garment",garmentTensor);inputs.put("garment_mask",maskTensor);
+                stage="run-vton-onnx-inference";
                 outputs=session.run(inputs);
+                stage="read-vton-output";
+                if(outputs.get("tryon_image").isEmpty())throw new IllegalStateException("ONNX output tryon_image отсутствует; доступны: "+session.getOutputNames());
                 Object raw=outputs.get("tryon_image").get().getValue();
                 float[] values=new float[3*SIZE*SIZE];flatten(raw,values,new int[]{0});
                 resultSquare=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);
@@ -147,6 +156,7 @@ public class WardrobeTryOnPlugin extends Plugin {
                 resultSquare.setPixels(resultPixels,0,SIZE,0,0,SIZE,SIZE);
             }
 
+            stage="restore-original-photo-size";
             // Remove letterbox padding and restore the original photo aspect ratio.
             crop=Bitmap.createBitmap(resultSquare,pFit.left,pFit.top,pFit.width,pFit.height);
             generated=Bitmap.createScaledBitmap(crop,person.getWidth(),person.getHeight(),true);
@@ -174,7 +184,8 @@ public class WardrobeTryOnPlugin extends Plugin {
             response.put("message","Экспериментальная примерка завершена; исходное фото сохранено вне маски одежды.");
             call.resolve(response);
         }catch(Exception error){
-            call.reject("Ошибка локальной ИИ-примерки: "+error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage()),error);
+            android.util.Log.e("WardrobeTryOn","Try-on failed at stage: "+stage,error);
+            call.reject("Ошибка локальной ИИ-примерки ["+stage+"]: "+error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage())+" / "+error.toString(),error);
         }finally{
             if(outputs!=null)outputs.close();
             if(personTensor!=null)personTensor.close();if(garmentTensor!=null)garmentTensor.close();if(maskTensor!=null)maskTensor.close();
