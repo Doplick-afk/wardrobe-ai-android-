@@ -2,6 +2,10 @@
 
 Audit date: 2026-12-20
 
+## Latest UI fix
+
+- Moved all in-app toast notifications from the bottom edge to the top safe area, below the Android status bar. Added an accessible polite live region and high-contrast violet styling. The change is included in commit `e7f9cd2c5cd290eab59f5cde28c7d576d48cc165`.
+
 ## Current application scope
 
 - Capacitor Android shell around the local web application in `www/index.html`.
