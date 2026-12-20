@@ -41,5 +41,5 @@ assert(!html.includes('tryonApiUrl'), 'Remote try-on server settings must not be
 assert(!html.includes('wardrobe_vton_url'), 'Remote try-on endpoint storage must not be present');
 assert(!html.includes("fetch(cfg.url+'/v1/try-on'"), 'Remote try-on API call must not be present');
 assert(html.includes('window.WardrobeTryOn.getStatus'), 'Offline VTON capability gate is not connected');
-assert(html.includes('Локальная модель виртуальной примерки'), 'Offline model-not-installed state must be explicit');
+assert(html.includes('Локальная ИИ-примерка пока недоступна'), 'Offline model-not-installed state must be explicit');
 console.log('WARDROBE AI offline-only checks passed: no remote try-on API or server configuration.');
