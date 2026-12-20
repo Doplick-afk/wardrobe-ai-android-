@@ -49,3 +49,23 @@ Do not silently substitute Mobile-VTON weights because its mobile design is attr
 - [ ] Select commercially cleared mobile model/architecture.
 - [ ] Implement real Android inference.
 - [ ] Validate on physical device in airplane mode.
+
+
+## New audit result — 2026-12-20
+
+The bundled YOLO26 ONNX file was executed with ONNX Runtime. Its metadata reports:
+
+- end2end=True, head=Segment26.
+- Output 0: [1, 300, 38] — end-to-end detections containing box coordinates, confidence, class ID, and 32 mask coefficients.
+- Output 1: [1, 32, 104, 104] — mask prototype tensor.
+- Embedded ONNX metadata declares AGPL-3.0 License, while the Hugging Face model card declares Apache-2.0. This conflict must be resolved before a closed-source or commercial release.
+
+The Android decoder was corrected for this actual tensor format and now reconstructs instance masks. The successful CI build confirms compilation and APK packaging, but does not constitute a real-device image-quality test.
+
+## Actual virtual try-on gate
+
+No generative virtual try-on model is currently packaged. The fashion segmentation model only detects clothing and extracts masks; it does not synthesize a person wearing a selected garment.
+
+FASHN VTON v1.5 is a commercial-friendly candidate under Apache-2.0 for its main model, but its upstream inference pipeline is PyTorch-based, requires approximately 2 GB of model weights, and also depends on a human parser whose separate license is restrictive. It is not an Android offline runtime ready to drop into this app. Mobile-VTON is specifically designed for on-device use but its published weights are CC BY-NC-SA 4.0, so they are not cleared for a commercial product without separate permission.
+
+A real offline fitting-room release therefore remains gated on a legally cleared model stack, Android-compatible inference runtime, and validation on actual phone photos. No photo overlay or remote API is an acceptable substitute.
