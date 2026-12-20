@@ -27,6 +27,6 @@ RUN python /opt/patch_fashn_runtime.py
 RUN mkdir -p /opt/weights \
     && python /opt/fashn-vton/scripts/download_weights.py --weights-dir /opt/weights
 
-COPY server/vton/app.py /opt/wardrobe-vton-app.py
+COPY server/vton/app.py /opt/wardrobe_vton_app.py
 EXPOSE 8080
-CMD ["uvicorn", "wardrobe-vton-app:app", "--app-dir", "/opt", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "wardrobe_vton_app:app", "--app-dir", "/opt", "--host", "0.0.0.0", "--port", "8080"]
