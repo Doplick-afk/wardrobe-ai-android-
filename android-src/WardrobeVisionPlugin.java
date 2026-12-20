@@ -67,15 +67,30 @@ public class WardrobeVisionPlugin extends Plugin {
         finally{if(outputs!=null)outputs.close();if(tensor!=null)tensor.close();if(inputBitmap!=null&&inputBitmap!=source)inputBitmap.recycle();if(source!=null&&!source.isRecycled())source.recycle();}
     }
     private void decodeDetectionOutput(Object raw,long[] shape,JSArray result){
-        if(raw==null||shape.length<2)return;float[] values=new float[flattenSize(raw)];flatten(raw,values,new int[]{0});
-        int d=(int)shape[shape.length-2],a=(int)shape[shape.length-1];boolean cf=d<=128&&a>d;int channels=cf?d:a,count=cf?a:d;
+        if(raw==null||shape.length<2)return;
+        float[] values=new float[flattenSize(raw)];flatten(raw,values,new int[]{0});
+        int d=(int)shape[shape.length-2],a=(int)shape[shape.length-1];
+        boolean cf=d<=128&&a>d;int channels=cf?d:a,count=cf?a:d;
         int classCount=Math.min(13,channels-4);if(classCount<=0)return;
-        for(int i=0;i<count;i++){float best=0;int cls=-1;
-            for(int c=0;c<classCount;c++){int ix=cf?(4+c)*count+i:i*channels+4+c;if(ix<values.length&&values[ix]>best){best=values[ix];cls=c;}}
-            if(cls<0||best<0.20f)continue;int base=cf?i:i*channels;
-            float x=values[base],y=values[base+(cf?count:1)],w=values[base+(cf?2*count:2)],h=values[base+(cf?3*count:3)];
-            JSObject item=new JSObject();item.put("text",CLASSES[cls]);item.put("classId",cls);item.put("confidence",best);
-            JSArray box=new JSArray();box.put(x);box.put(y);box.put(w);box.put(h);item.put("box",box);result.put(item);
+        float[] bestScores=new float[classCount];float[][] bestBoxes=new float[classCount][4];
+        for(int i=0;i<count;i++){
+            float best=0;int cls=-1;
+            for(int c=0;c<classCount;c++){
+                int ix=cf?(4+c)*count+i:i*channels+4+c;
+                if(ix<values.length&&values[ix]>best){best=values[ix];cls=c;}
+            }
+            if(cls<0||best<0.20f||best<=bestScores[cls])continue;
+            int base=cf?i:i*channels;
+            bestScores[cls]=best;
+            bestBoxes[cls][0]=values[base];
+            bestBoxes[cls][1]=values[base+(cf?count:1)];
+            bestBoxes[cls][2]=values[base+(cf?2*count:2)];
+            bestBoxes[cls][3]=values[base+(cf?3*count:3)];
+        }
+        for(int cls=0;cls<classCount;cls++){
+            if(bestScores[cls]<0.20f)continue;
+            JSObject item=new JSObject();item.put("text",CLASSES[cls]);item.put("classId",cls);item.put("confidence",bestScores[cls]);
+            JSArray box=new JSArray();for(float v:bestBoxes[cls])box.put(v);item.put("box",box);result.put(item);
         }
     }
     private int flattenSize(Object v){if(v instanceof Number)return 1;if(v!=null&&v.getClass().isArray()){int n=0;for(int i=0;i<Array.getLength(v);i++)n+=flattenSize(Array.get(v,i));return n;}return 0;}
