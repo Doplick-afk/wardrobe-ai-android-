@@ -30,7 +30,7 @@ The FASHN VTON repository lists these additional components:
 - YOLOX — Apache-2.0.
 - FASHN Human Parser — NVIDIA SegFormer license (non-commercial restriction).
 
-The FASHN VTON package imports `fashn-human-parser` in its standard pipeline, but the upstream pipeline supports `segmentation_free=True` and `garment_photo_type="flat-lay"`. In that mode, person masking and garment parsing are not needed. WARDROBE AI now applies a small pinned-source patch that bypasses parser initialization and both parser predictions, and supplies only the label metadata required at import time. The non-commercial parser package and weights are not installed or downloaded in our container. This parser-free mode is restricted to isolated flat-lay garment images; model-worn catalog photos still require a separately licensed parser or permission.
+The FASHN VTON package imports `fashn-human-parser` in its standard pipeline. Although a segmentation-free flat-lay path may avoid parser predictions in some configurations, the full dependency/import chain and Android export have not been independently validated. WARDROBE AI therefore does not bundle the parser or FASHN runtime at this stage. Parser-free mode, if later validated, would be restricted to isolated flat-lay garment images; model-worn catalog photos would require a separately licensed parser or written permission.
 
 ## Required integration conditions
 
@@ -60,6 +60,7 @@ The released FASHN VTON weights are not a practical direct runtime for an ordina
 - [ ] Validate Android runtime compatibility and memory/performance feasibility.
 - [ ] Integrate an on-device model into WARDROBE AI.
 - [ ] Bundle or locally import weights; run real inference tests in airplane mode.
+- [x] Remove the former remote GPU server implementation and its UI configuration.
 - [ ] Validate quality on diverse user photos and garments.
 
 This is an engineering license review, not legal advice. Before commercial launch, obtain a legal review of the complete dependency, dataset, and model-weight chain.
