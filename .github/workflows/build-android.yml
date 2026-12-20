@@ -42,6 +42,10 @@ jobs:
           python -m pip install --disable-pip-version-check numpy onnxruntime
           python training/smoke_test_fashion_onnx.py android/app/src/main/assets/wardrobe-fashion.onnx
       - run: npx cap sync android
+      - name: Reapply offline Android manifest after Capacitor sync
+        run: node scripts/patch-android.mjs
+      - name: Reverify offline Android manifest
+        run: node scripts/check-offline-manifest.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
