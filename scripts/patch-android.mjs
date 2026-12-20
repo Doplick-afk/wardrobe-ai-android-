@@ -25,7 +25,9 @@ const manifest=join(app,'src/main/AndroidManifest.xml');
 if(!existsSync(manifest))throw new Error('Generated AndroidManifest.xml is missing');
 let manifestText=readFileSync(manifest,'utf8');
 manifestText=manifestText.replace(/\s*<uses-permission\b(?=[^>]*android:name=["']android\.permission\.INTERNET["'])[^>]*\/>/g,'');
-if(/android\.permission\.INTERNET/.test(manifestText))throw new Error('INTERNET permission could not be removed from offline APK');
+// Capacitor library manifests can reintroduce INTERNET during manifest merging.
+if(!manifestText.includes('xmlns:tools=')) manifestText=manifestText.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+if(!manifestText.includes('tools:node="remove"')) manifestText=manifestText.replace('<application', '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />\\n    <application');
 writeFileSync(manifest,manifestText);
 
 const sourceVton=join(root,'android-src/assets/vton');
