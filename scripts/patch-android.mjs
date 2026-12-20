@@ -6,13 +6,13 @@ for(const name of ['WardrobeVisionPlugin.java','WardrobeTryOnPlugin.java','MainA
 const kotlinMain=join(javaDir,'MainActivity.kt');if(existsSync(kotlinMain))unlinkSync(kotlinMain);
 const gradle=join(app,'build.gradle');let content=readFileSync(gradle,'utf8');
 const deps=["    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'"];
-for(const dep of deps){const artifact=dep.match(/implementation '([^:]+:[^:]+)/)[1];if(!content.includes(artifact))content=content.replace(/dependencies\\s*\\{/,m=>m+"\\n"+dep);}
+for(const dep of deps){const artifact=dep.match(/implementation '([^:]+:[^:]+)/)[1];if(!content.includes(artifact))content=content.replace(/dependencies\s*\{/,m=>m+"\n"+dep);}
 writeFileSync(gradle,content);
 const variables=join(root,'android/variables.gradle');
 if(existsSync(variables)){
   let v=readFileSync(variables,'utf8');
-  if(/minSdkVersion\\s*=\\s*\\d+/.test(v)){
-    v=v.replace(/minSdkVersion\\s*=\\s*\\d+/, 'minSdkVersion = 24');
+  if(/minSdkVersion\s*=\s*\d+/.test(v)){
+    v=v.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
   } else {
     throw new Error('Could not locate minSdkVersion in android/variables.gradle');
   }
@@ -24,8 +24,8 @@ if(existsSync(variables)){
 const manifest=join(app,'src/main/AndroidManifest.xml');
 if(!existsSync(manifest))throw new Error('Generated AndroidManifest.xml is missing');
 let manifestText=readFileSync(manifest,'utf8');
-manifestText=manifestText.replace(/\\s*<uses-permission\\b(?=[^>]*android:name=["']android\\.permission\\.INTERNET["'])[^>]*\\/>/g,'');
-if(/android\\.permission\\.INTERNET/.test(manifestText))throw new Error('INTERNET permission could not be removed from offline APK');
+manifestText=manifestText.replace(/\s*<uses-permission\b(?=[^>]*android:name=["']android\.permission\.INTERNET["'])[^>]*\/>/g,'');
+if(/android\.permission\.INTERNET/.test(manifestText))throw new Error('INTERNET permission could not be removed from offline APK');
 writeFileSync(manifest,manifestText);
 
 const sourceVton=join(root,'android-src/assets/vton');
