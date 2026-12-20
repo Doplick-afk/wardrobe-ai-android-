@@ -37,6 +37,10 @@ jobs:
           test "$(stat -c%s android/app/src/main/assets/wardrobe-fashion.onnx)" -gt 1000000
       - name: Verify fashion model asset
         run: node scripts/check-model.mjs android/app/src/main/assets/wardrobe-fashion.onnx
+      - name: Execute fashion ONNX model on CPU
+        run: |
+          python -m pip install --disable-pip-version-check numpy onnxruntime
+          python training/smoke_test_fashion_onnx.py android/app/src/main/assets/wardrobe-fashion.onnx
       - run: npx cap sync android
       - uses: actions/setup-java@v4
         with:
