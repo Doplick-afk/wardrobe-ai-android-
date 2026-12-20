@@ -21,3 +21,9 @@ Virtual try-on generation is still not implemented: the fitting room stores the 
 ## Notifications
 
 In-app toast notifications are displayed at the top of the screen, respecting the Android status-bar safe area, with an accessible live announcement.
+
+## WARDROBE AI Fashion Vision
+
+The Android build now bundles a dedicated 13-class YOLO26s-seg ONNX fashion model (Apache-2.0 as declared by its model card) and ONNX Runtime Android. The model weights are fetched during CI and verified against a pinned SHA-256 checksum. Inference is designed to run locally on the phone after installation; photos are not sent to an inference API. The model card reports mAP50 0.55 and 0.43 mAP50-95, but these metrics have not been independently reproduced on our app or the target phone. The current native decoder returns category detections from the model's first output; pixel-level mask decoding and aspect-preserving preprocessing remain engineering work.
+
+Training scripts are in `training/`. They prepare a Fashionpedia subset with explicit CC BY 4.0 image-license filtering and a held-out validation split, then fine-tune the 13-class checkpoint. No new WARDROBE AI checkpoint is claimed until an actual GPU training run and evaluation are completed. See `docs/WARDROBE_AI_VISION.md`.
