@@ -1,34 +1,40 @@
 # WARDROBE AI VTON v3
 
-VTON v3 is the next from-scratch training baseline for offline virtual try-on.
+VTON v3 is an experimental, locally trained virtual try-on baseline for offline Android inference.
 
 ## Design
 
-- Inputs: clothing-agnostic person photo, garment photo, and a binary garment-region mask.
-- A dual encoder learns garment/person feature matching and predicts a dense sampling flow.
+- Inputs: a clothing-agnostic person image, a garment image, and a binary garment-region mask.
+- A dual encoder learns person/garment feature matching and predicts a dense sampling flow.
 - A synthesis U-Net refines the warped garment using person, mask, and visibility features.
-- The final output is composited through the garment mask. Pixels outside the mask are copied from the input person exactly; the network cannot repaint the background, face, or unmasked body regions.
-- Training loss emphasizes the garment region, adds a low-weight context term and edge consistency, and regularizes flow smoothness.
+- The final output is composited through the garment mask. Pixels outside the mask are copied from the input person exactly.
+- The model does not detect or create its own person-agnostic input or garment mask.
 
-## Dataset
+## Training and exported artifact
 
-Use the paired Glance VTON Synthetic Pairs dataset prepared by training/prepare_glance_vton.py. It is CC BY 4.0 according to its dataset card; preserve the required attribution in THIRD_PARTY_NOTICES.md. The preparation script creates person/garment/target/mask triplets and rejects suspicious mask coverage. Inspect the mask polarity on sample images before preparing the full dataset.
+The first Colab run completed 25 epochs on a Tesla T4. The user-provided export was 4,993,911 bytes and Colab printed both `Exported` and `ONNX validated`. Checkpoint and ONNX files were saved under Google Drive's `WARDROBE_AI_VTON_V3` folder. This confirms graph export/structural validation in Colab, not output quality or Android runtime parity.
 
-Example training command:
+The dataset is Glance VTON Synthetic Pairs, declared CC BY 4.0 by its dataset card; preserve attribution in THIRD_PARTY_NOTICES.md.
 
-    python training/prepare_glance_vton.py --out training/data/glance-vton --split all
-    python training/train_wardrobe_tryon_v3.py --data-root training/data/glance-vton --manifest training/data/glance-vton/manifest.jsonl --device cuda
+## Android runtime integration
 
-The trainer requires at least 1,000 train and 100 validation triplets. Use a CUDA-capable GPU for real training; the repository's standard GitHub Actions runners are CPU-only and are used only for shape/gradient smoke tests.
+The Android Gradle patch adds `com.microsoft.onnxruntime:onnxruntime-android:1.22.0` and sets minSdk 24. `WardrobeTryOnPlugin.getStatus()` now attempts to load the packaged graph from:
 
-## Android export
+    android/app/src/main/assets/vton/wardrobe-tryon-v3.onnx
 
-After a real checkpoint has been trained and validated:
+It copies the asset to app-private storage and opens it with ONNX Runtime, returning model/runtime status and graph input/output names. The model binary is not yet committed or packaged. Put the exported file at the path above before building the APK.
 
-    python training/export_wardrobe_tryon_v3.py --checkpoint runs/wardrobe-vton-v3/best.pt --output wardrobe-tryon-v3.onnx
+The graph inputs are `person_agnostic`, `garment`, and `garment_mask`; output is `tryon_image`. The export is fixed-size 256x256 in the current training run. Image tensors are RGB float32 NCHW normalized to [-1, 1]; mask is float32 NCHW in [0, 1].
 
-The export has three fixed-shape inputs: person_agnostic, garment, and garment_mask. It is not yet packaged in the Android app. The phone still needs a compatible on-device garment-mask/agnostic-person preprocessing path, and the exported graph must pass ONNX Runtime Android parity and latency tests.
+## Remaining work before real try-on
+
+1. Package the exact exported ONNX file in Android assets.
+2. Run Android ONNX Runtime session creation and compare output against the Colab/PyTorch output.
+3. Implement on-device person parsing / garment-region mask generation and the clothing-agnostic person preprocessing. These are mandatory inputs, not optional polish.
+4. Implement image/tensor preprocessing and postprocessing with correct RGB, resize, normalization, and mask polarity.
+5. Benchmark memory, latency, and visual quality on physical Android devices using real photos and varied garments.
+6. Only then enable the try-on UI and report the feature as ready.
 
 ## Honest status
 
-The architecture and training/export code are implemented and CPU smoke-tested. There are no trained VTON v3 weights yet. This is not a working try-on model until training, real-image evaluation, Android export, and physical-device validation are complete. No overlay fallback or remote inference is used.
+Training and ONNX export were completed in Colab. The Android plugin now has a native ONNX Runtime graph-verification path, but the ONNX binary is not yet packaged in the repository, preprocessing is not implemented, and end-to-end Android inference has not been tested. Therefore WARDROBE AI does not yet have verified working on-device virtual try-on. No overlay fallback or remote inference is used.
