@@ -33,11 +33,20 @@ Mobile-VTON (CVPR 2026) is the closest research direction found for true offline
 
 CatVTON and IDM-VTON also declare CC BY-NC-SA 4.0. They are useful research baselines, not approved production dependencies.
 
+### Commercially promising candidate — FASHN VTON v1.5
+
+FASHN VTON v1.5 is the strongest candidate for the first real try-on engine: its code and core try-on weights declare Apache-2.0, it accepts a person photo plus a flat-lay or model-worn garment photo, and the model card reports roughly 8 GB GPU memory for inference. The published model is approximately 972M parameters / about 2 GB of weights and generates 576×864 images.
+
+Important dependency exception: the official pipeline also loads FASHN Human Parser. Its own license points to NVIDIA's SegFormer license, which restricts the parser and derivatives to non-commercial research/evaluation. Therefore the full out-of-box pipeline is NOT cleared for a commercial product. Before integration, either obtain written commercial permission for that parser or replace it with a separately licensed, independently validated human/clothing parser. DWPose and YOLOX are listed as Apache-2.0 components.
+
+FASHN VTON is a GPU/PyTorch pipeline, not an Android-ready ONNX/TFLite package. It is suitable as a local PC inference candidate first; do not claim it runs on Android until a real optimized export and on-device benchmark exist.
+
 ### Deployment constraints
 
 - A full diffusion try-on model is materially larger and more compute-intensive than garment classification.
 - The model must be converted/optimized for a supported mobile runtime and verified on target Android devices; a Python/CUDA demo is not proof of Android compatibility.
 - Model weights must have a verified redistribution/commercial license, pinned source revision and SHA-256 checksum.
+- All parser, pose, preprocessing and base-model dependencies must be license-reviewed individually.
 - If a genuinely on-device model cannot meet quality and performance gates, keep the try-on unavailable rather than sending private photos to a cloud service or pretending it is offline.
 
 ## 3. Model release contract
