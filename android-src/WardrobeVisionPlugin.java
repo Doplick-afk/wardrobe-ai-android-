@@ -30,7 +30,7 @@ import java.util.List;
 public class WardrobeVisionPlugin extends Plugin {
     private static final String[] CLASSES = {"short_sleeve_top","long_sleeve_top","short_sleeve_outwear","long_sleeve_outwear","vest","sling","shorts","trousers","skirt","short_sleeve_dress","long_sleeve_dress","vest_dress","sling_dress"};
     private static final int SIZE=416;
-    private static final float CONFIDENCE_THRESHOLD=0.28f;
+    private static final float CONFIDENCE_THRESHOLD=0.10f;
     private static final int MAX_DETECTIONS=12;
 
     @PluginMethod public void analyzeImage(PluginCall call) {
@@ -109,7 +109,21 @@ public class WardrobeVisionPlugin extends Plugin {
         List<Detection> found=new ArrayList<>();
         for(int i=0;i<count;i++){
             int base=i*channels;if(base+5>=values.length)break;
-            float score=values[base+4];int classId=Math.round(values[base+5]);
+            // DeepFashion2 YOLO26-seg export is [1,300,38]: xyxy + 13 class scores + 21 mask coefficients.
+            // Older experimental exports may use score + classId + mask coefficients; support both layouts.
+            float score;int classId;int coefficientOffset;int coefficientCount;
+            if(channels>=4+CLASSES.length+1){
+                score=-Float.MAX_VALUE;classId=-1;
+                for(int ci=0;ci<CLASSES.length;ci++){
+                    float candidate=values[base+4+ci];
+                    if(Float.isFinite(candidate)&&candidate>score){score=candidate;classId=ci;}
+                }
+                coefficientOffset=4+CLASSES.length;
+                coefficientCount=channels-coefficientOffset;
+            }else{
+                score=values[base+4];classId=Math.round(values[base+5]);
+                coefficientOffset=6;coefficientCount=channels-coefficientOffset;
+            }
             if(!Float.isFinite(score)||score<CONFIDENCE_THRESHOLD||classId<0||classId>=CLASSES.length)continue;
             Detection d=new Detection();d.classId=classId;d.score=score;
             d.nx1=clamp(values[base]/inputW,0,1);d.ny1=clamp(values[base+1]/inputH,0,1);
@@ -117,9 +131,9 @@ public class WardrobeVisionPlugin extends Plugin {
             d.x1=clamp((values[base]-padX)/scale,0,sourceW);d.y1=clamp((values[base+1]-padY)/scale,0,sourceH);
             d.x2=clamp((values[base+2]-padX)/scale,0,sourceW);d.y2=clamp((values[base+3]-padY)/scale,0,sourceH);
             if(d.x2<=d.x1||d.y2<=d.y1)continue;
-            if(prototypes!=null&&channels>=6+maskChannels){
+            if(prototypes!=null&&coefficientCount>=maskChannels){
                 d.coefficients=new float[maskChannels];
-                for(int k=0;k<maskChannels;k++)d.coefficients[k]=values[base+6+k];
+                for(int k=0;k<maskChannels;k++)d.coefficients[k]=values[base+coefficientOffset+k];
             }
             found.add(d);
         }
