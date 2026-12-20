@@ -36,7 +36,10 @@ def main():
     p.add_argument("--out",default="training/data/glance-vton")
     p.add_argument("--configs",nargs="+",default=list(CONFIGS),choices=CONFIGS)
     p.add_argument("--split",choices=("train","test","all"),default="all")
-    p.add_argument("--limit",type=int,default=0,help="0 means all rows")
+    p.add_argument("--limit",type=int,default=0,help="Legacy: same limit for each split/config")
+    p.add_argument("--train-limit",type=int,default=0,help="Maximum train rows per config; 0 means all")
+    p.add_argument("--val-limit",type=int,default=0,help="Maximum validation rows per config; 0 means all")
+    p.add_argument("--seed",type=int,default=2026)
     p.add_argument("--size",type=int,default=512)
     p.add_argument("--blur-radius",type=float,default=19)
     p.add_argument("--invert-mask",action="store_true",help="Invert mask selection if preview shows the opposite polarity")
@@ -48,7 +51,8 @@ def main():
         splits=("train","test") if a.split=="all" else (a.split,)
         for split in splits:
           ds=load_dataset("glanceai/VTON-Synthetic-Pairs",config,split=split,revision=a.revision)
-          if a.limit:ds=ds.select(range(min(a.limit,len(ds))))
+          limit=(a.train_limit if split=="train" else a.val_limit) or a.limit
+          if limit:ds=ds.shuffle(seed=a.seed).select(range(min(limit,len(ds))))
           for i,row in enumerate(ds):
             cloth=row["cloth"].convert("RGB");target=row["image"].convert("RGB")
             mask=mask_to_luma(row["agnostic-mask"],a.invert_mask)
