@@ -22,7 +22,7 @@ Audit date: 2026-12-20
 - Added mobile layout adjustments for the dashboard, cards, toolbar, and fitting room.
 - Localized primary navigation and key interface copy into Russian.
 - Added migration to clear only the four known demo seed items when they are the only items in the existing local collection.
-- Added a native Android image-labeling bridge backed by the bundled Google ML Kit Image Labeling model. The first recognition pass runs on-device/offline and suggests garment categories from returned labels; this is a general 400+ label model, not a fashion-specialist model. Added local pixel-based dominant-colour estimation as a separate heuristic.
+- Replaced the generic ML Kit labeler with a native ONNX Runtime Android bridge for a dedicated 13-class YOLO26s-seg fashion model. The APK build downloads pinned Apache-2.0 model weights and verifies SHA-256 before bundling them. Added Fashionpedia license-filtered dataset preparation and fine-tuning scripts; no custom checkpoint has yet been trained.
 - Added client-side photo resizing and JPEG compression before saving wardrobe photos.
 - Added automated HTML/JavaScript integrity checks to the Android build workflow.
 
@@ -37,7 +37,7 @@ The CI check validates:
 
 ## Known limitations — do not present as completed
 
-1. **Clothing recognition AI:** a bundled general-purpose ML Kit labeler is now integrated in the Android build pipeline. It can return image labels offline, but it is not a dedicated fashion classifier; category suggestions may be uncertain and must be confirmed by the user. Browser preview cannot call the native Android bridge.
+1. **Clothing recognition AI:** a dedicated 13-class YOLO26s-seg ONNX fashion model is bundled by the Android build pipeline and is invoked through ONNX Runtime Android. Model-card metrics are author-reported and not independently verified. Real-device offline inference and output-tensor validation are still required; segmentation-mask decoding is not yet exposed in the UI. Browser preview cannot call the native Android bridge.
 2. **Virtual try-on generation:** the fitting screen stores a personal photo and selected garments, but no generative try-on model is connected. It does not generate a fitted image.
 3. **Stylist:** current outfit suggestions are deterministic rules, not a trained AI stylist.
 4. **Planner:** reminders are stored locally; there is no calendar integration.
@@ -48,9 +48,9 @@ The CI check validates:
 
 1. Run the new CI validation and Android build; fix every failing check.
 2. Validate the bundled ML Kit bridge on a real Android phone with airplane mode enabled; refine garment-label mapping and confidence thresholds.
-3. Replace general image labels with a fashion-specialist classifier after verifying model license, size, Android runtime compatibility, and offline behavior.
+3. Verify fashion ONNX output tensor shapes and decoder behavior on Android; add segmentation-mask decoding and aspect-preserving preprocessing.
 4. Integrate a compatible on-device virtual try-on model only after checking its license and Android memory/runtime requirements.
-5. Add photo preprocessing, pose/person segmentation, garment masking, model download progress, model versioning, and an offline inference test.
+5. Run the Fashionpedia fine-tuning pipeline on a suitable GPU, evaluate class-level metrics, and promote only a validated checkpoint; add pose/person segmentation, garment masking, model versioning, and offline inference tests.
 6. Perform real-device UI checks for Android status/navigation bars, keyboard behavior, file picker/camera, and long scrolling.
 
 ## Release gate
