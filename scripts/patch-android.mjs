@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from '
 import { join } from 'node:path';
 const root=process.cwd(),app=join(root,'android/app'),javaDir=join(app,'src/main/java/com/wardrobeai/app');
 mkdirSync(javaDir,{recursive:true});
-for(const name of ['WardrobeVisionPlugin.java','MainActivity.java'])writeFileSync(join(javaDir,name),readFileSync(join(root,'android-src',name),'utf8'));
+for(const name of ['WardrobeVisionPlugin.java','WardrobeTryOnPlugin.java','MainActivity.java'])writeFileSync(join(javaDir,name),readFileSync(join(root,'android-src',name),'utf8'));
 const kotlinMain=join(javaDir,'MainActivity.kt');if(existsSync(kotlinMain))unlinkSync(kotlinMain);
 const gradle=join(app,'build.gradle');let content=readFileSync(gradle,'utf8');
 const deps=["    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'"];
@@ -21,4 +21,4 @@ if(existsSync(variables)){
   throw new Error('Generated Android variables.gradle is missing');
 }
 mkdirSync(join(app,'src/main/assets'),{recursive:true});
-console.log('Native fashion ONNX runtime configured.');
+console.log('Native fashion ONNX runtime and offline VTON capability gate configured.');
