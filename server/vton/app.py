@@ -15,6 +15,7 @@ from typing import Literal
 import torch
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
+from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(12 * 1024 * 1024)))
@@ -50,6 +51,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="WARDROBE AI VTON", version="0.1.0", lifespan=lifespan)
+allowed_origins = [x.strip() for x in os.getenv("WARDROBE_ALLOWED_ORIGINS", "*").split(",") if x.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key"],
+)
 
 
 def _authorize(api_key: str | None) -> None:
