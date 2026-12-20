@@ -28,7 +28,7 @@ jobs:
         run: node scripts/patch-android.mjs
       - name: Verify offline Android manifest
         run: node scripts/check-offline-manifest.mjs
-      - name: Download licensed fashion ONNX baseline
+      - name: Download experimental fashion segmentation model (license review pending)
         run: |
           curl -L --fail --retry 3 --retry-delay 2 \
             "https://huggingface.co/HasanKabir23/Yolov26s-DeepFashion2/resolve/main/best.onnx" \
