@@ -30,3 +30,9 @@ assert(html.includes('migrateLegacyGarmentImages()'), 'Legacy data-URL photo mig
 assert(!html.includes('image:pendingImage'), 'Do not store photo data URLs in localStorage wardrobe metadata');
 assert(html.includes('hydrateGarmentImages(box)'), 'Fitting room must load local garment photos');
 console.log('WARDROBE AI storage checks passed: garment images use IndexedDB.');
+
+assert(html.includes('<script src="vision.bundle.js"></script>'), 'Offline vision bridge bundle is not loaded');
+assert(html.includes('window.WardrobeVision.analyzeImage'), 'Garment recognition UI is not connected to the native vision bridge');
+assert(html.includes('estimateGarmentColor'), 'Local garment color estimation is missing');
+console.log('WARDROBE AI native vision integration checks passed.');
+
