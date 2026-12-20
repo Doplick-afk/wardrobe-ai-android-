@@ -22,7 +22,7 @@ jobs:
       - name: Validate application UI and JavaScript
         run: node scripts/check-html.mjs
       - name: Validate Python training pipeline syntax
-        run: python -m py_compile training/prepare_fashionpedia.py training/train_wardrobe_vision.py training/evaluate_wardrobe_vision.py training/train_wardrobe_vision_from_scratch.py training/wardrobe_vision_model.py training/train_wardrobe_vision_unet.py training/infer_wardrobe_vision.py training/wardrobe_tryon_model.py training/train_wardrobe_tryon.py training/infer_wardrobe_tryon.py training/wardrobe_tryon_model_v2.py training/train_wardrobe_tryon_v2.py training/infer_wardrobe_tryon_v2.py training/test_wardrobe_tryon_v2.py training/prepare_glance_vton.py
+        run: python -m py_compile training/prepare_fashionpedia.py training/train_wardrobe_vision.py training/evaluate_wardrobe_vision.py training/train_wardrobe_vision_from_scratch.py training/wardrobe_vision_model.py training/train_wardrobe_vision_unet.py training/infer_wardrobe_vision.py training/wardrobe_tryon_model.py training/train_wardrobe_tryon.py training/infer_wardrobe_tryon.py training/wardrobe_tryon_model_v2.py training/train_wardrobe_tryon_v2.py training/infer_wardrobe_tryon_v2.py training/test_wardrobe_tryon_v2.py training/prepare_glance_vton.py training/wardrobe_tryon_model_v3.py training/train_wardrobe_tryon_v3.py training/infer_wardrobe_tryon_v3.py training/test_wardrobe_tryon_v3.py training/export_wardrobe_tryon_v3.py
       - run: npx cap add android
       - name: Add offline Android fashion vision engine
         run: node scripts/patch-android.mjs
@@ -81,3 +81,6 @@ jobs:
       - name: Run original VTON v2 tensor-shape test
         working-directory: training
         run: python test_wardrobe_tryon_v2.py
+      - name: Run mask-guided VTON v3 CPU smoke test
+        working-directory: training
+        run: python test_wardrobe_tryon_v3.py
