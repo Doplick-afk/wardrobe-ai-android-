@@ -36,6 +36,10 @@ if(existsSync(model)){
   copyFileSync(model,join(targetVton,'wardrobe-tryon-v3.onnx'));
   console.log('Packaged local VTON ONNX model.');
 } else {
-  console.log('VTON ONNX model not present yet; app build will include runtime gate only.');
+  throw new Error('Required VTON model is missing: ' + model);
+}
+const packagedModel = join(targetVton,'wardrobe-tryon-v3.onnx');
+if (!existsSync(packagedModel) || readFileSync(packagedModel).length < 1000000) {
+  throw new Error('Packaged VTON model is missing or unexpectedly small');
 }
 console.log('Native fashion ONNX runtime and offline capability gate configured; INTERNET permission removed.');
