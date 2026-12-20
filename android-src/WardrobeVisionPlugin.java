@@ -90,7 +90,14 @@ public class WardrobeVisionPlugin extends Plugin {
         for(int cls=0;cls<classCount;cls++){
             if(bestScores[cls]<0.20f)continue;
             JSObject item=new JSObject();item.put("text",CLASSES[cls]);item.put("classId",cls);item.put("confidence",bestScores[cls]);
-            JSArray box=new JSArray();for(float v:bestBoxes[cls])box.put(v);item.put("box",box);result.put(item);
+            JSArray box=new JSArray();
+            try {
+                for(float v:bestBoxes[cls]) box.put(v);
+                item.put("box",box);
+                result.put(item);
+            } catch(org.json.JSONException jsonError) {
+                android.util.Log.e("WardrobeVision","Could not serialize detection",jsonError);
+            }
         }
     }
     private int flattenSize(Object v){if(v instanceof Number)return 1;if(v!=null&&v.getClass().isArray()){int n=0;for(int i=0;i<Array.getLength(v);i++)n+=flattenSize(Array.get(v,i));return n;}return 0;}
