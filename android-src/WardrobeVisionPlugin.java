@@ -109,21 +109,7 @@ public class WardrobeVisionPlugin extends Plugin {
         List<Detection> found=new ArrayList<>();
         for(int i=0;i<count;i++){
             int base=i*channels;if(base+5>=values.length)break;
-            // DeepFashion2 YOLO26-seg export is [1,300,38]: xyxy + 13 class scores + 21 mask coefficients.
-            // Older experimental exports may use score + classId + mask coefficients; support both layouts.
-            float score;int classId;int coefficientOffset;int coefficientCount;
-            if(channels>=4+CLASSES.length+1){
-                score=-Float.MAX_VALUE;classId=-1;
-                for(int ci=0;ci<CLASSES.length;ci++){
-                    float candidate=values[base+4+ci];
-                    if(Float.isFinite(candidate)&&candidate>score){score=candidate;classId=ci;}
-                }
-                coefficientOffset=4+CLASSES.length;
-                coefficientCount=channels-coefficientOffset;
-            }else{
-                score=values[base+4];classId=Math.round(values[base+5]);
-                coefficientOffset=6;coefficientCount=channels-coefficientOffset;
-            }
+            float score=values[base+4];int classId=Math.round(values[base+5]);
             if(!Float.isFinite(score)||score<CONFIDENCE_THRESHOLD||classId<0||classId>=CLASSES.length)continue;
             Detection d=new Detection();d.classId=classId;d.score=score;
             d.nx1=clamp(values[base]/inputW,0,1);d.ny1=clamp(values[base+1]/inputH,0,1);
@@ -131,9 +117,9 @@ public class WardrobeVisionPlugin extends Plugin {
             d.x1=clamp((values[base]-padX)/scale,0,sourceW);d.y1=clamp((values[base+1]-padY)/scale,0,sourceH);
             d.x2=clamp((values[base+2]-padX)/scale,0,sourceW);d.y2=clamp((values[base+3]-padY)/scale,0,sourceH);
             if(d.x2<=d.x1||d.y2<=d.y1)continue;
-            if(prototypes!=null&&coefficientCount>=maskChannels){
+            if(prototypes!=null&&channels>=6+maskChannels){
                 d.coefficients=new float[maskChannels];
-                for(int k=0;k<maskChannels;k++)d.coefficients[k]=values[base+coefficientOffset+k];
+                for(int k=0;k<maskChannels;k++)d.coefficients[k]=values[base+6+k];
             }
             found.add(d);
         }
