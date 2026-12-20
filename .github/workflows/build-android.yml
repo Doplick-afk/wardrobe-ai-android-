@@ -26,6 +26,8 @@ jobs:
       - run: npx cap add android
       - name: Add offline Android fashion vision engine
         run: node scripts/patch-android.mjs
+      - name: Verify offline Android manifest
+        run: node scripts/check-offline-manifest.mjs
       - name: Download licensed fashion ONNX baseline
         run: |
           curl -L --fail --retry 3 --retry-delay 2 \
