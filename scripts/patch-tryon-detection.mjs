@@ -15,8 +15,11 @@ const helpers = [
 html = html.replace(helperPattern, helpers + '\n');
 
 const oldMask = 'const personMaskBase64=personDetection.maskPngBase64;';
-if (!html.includes(oldMask)) throw new Error('Could not locate person mask assignment');
-html = html.replace(oldMask, 'const personMaskBase64=await detectionMaskBase64(personDetection,personUrl);');
+const newMask = 'const personMaskBase64=await detectionMaskBase64(personDetection,personUrl);';
+if (html.includes(oldMask)) html = html.replace(oldMask, newMask);
+else if (!html.includes(newMask) && !html.includes('tryonDetectionMask(personDetection,personUrl)')) {
+  throw new Error('Could not locate a supported person mask assignment; refusing to build with unknown try-on preprocessing');
+}
 
 const cropStart = html.indexOf('if(!item.cutoutKey){');
 const cropEnd = html.indexOf("$('#tryonResult').textContent='Запускаю нейросеть на телефоне. Это может занять несколько минут…';", cropStart);
