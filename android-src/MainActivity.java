@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WardrobeVisionPlugin.class);
+        registerPlugin(WardrobeTryOnPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
