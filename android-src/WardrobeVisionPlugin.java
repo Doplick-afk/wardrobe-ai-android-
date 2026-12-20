@@ -21,7 +21,7 @@ import java.util.Collections;
 
 @CapacitorPlugin(name = "WardrobeVision")
 public class WardrobeVisionPlugin extends Plugin {
-    private static final String[] CLASSES = {"Футболка с коротким рукавом","Верх с длинным рукавом","Верхняя одежда с коротким рукавом","Куртка или пальто","Жилет","Топ без рукавов","Шорты","Брюки","Юбка","Платье с коротким рукавом","Платье с длинным рукавом","Платье-жилет","Платье без рукавов"};
+    private static final String[] CLASSES = {"short_sleeve_top","long_sleeve_top","short_sleeve_outwear","long_sleeve_outwear","vest","sling","shorts","trousers","skirt","short_sleeve_dress","long_sleeve_dress","vest_dress","sling_dress"};
     private static final int SIZE=416;
     @PluginMethod public void analyzeImage(PluginCall call) {
         String encoded=call.getString("imageBase64");
