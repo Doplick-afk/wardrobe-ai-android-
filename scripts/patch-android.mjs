@@ -24,7 +24,7 @@ if(existsSync(variables)){
 const manifest=join(app,'src/main/AndroidManifest.xml');
 if(!existsSync(manifest))throw new Error('Generated AndroidManifest.xml is missing');
 let manifestText=readFileSync(manifest,'utf8');
-manifestText=manifestText.replace(/\\s*<uses-permission[^>]*android\\.permission\\.INTERNET[^>]*\\/>/g,'');
+manifestText=manifestText.replace(/\s*<uses-permission\b(?=[^>]*android:name=["']android\.permission\.INTERNET["'])[^>]*\/>/g,'');
 if(/android\\.permission\\.INTERNET/.test(manifestText))throw new Error('INTERNET permission could not be removed from offline APK');
 writeFileSync(manifest,manifestText);
 
