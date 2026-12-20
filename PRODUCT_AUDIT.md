@@ -18,7 +18,7 @@ Audit date: 2026-12-20
 - Added mobile layout adjustments for the dashboard, cards, toolbar, and fitting room.
 - Localized primary navigation and key interface copy into Russian.
 - Added migration to clear only the four known demo seed items when they are the only items in the existing local collection.
-- Replaced the dead localhost-only recognition request with an explicit unavailable-model message. The app no longer suggests that a local API is running.
+- Added a native Android image-labeling bridge backed by the bundled Google ML Kit Image Labeling model. The first recognition pass runs on-device/offline and suggests garment categories from returned labels; this is a general 400+ label model, not a fashion-specialist model. Added local pixel-based dominant-colour estimation as a separate heuristic.
 - Added client-side photo resizing and JPEG compression before saving wardrobe photos.
 - Added automated HTML/JavaScript integrity checks to the Android build workflow.
 
@@ -33,7 +33,7 @@ The CI check validates:
 
 ## Known limitations — do not present as completed
 
-1. **Clothing recognition AI:** no on-device recognition model is bundled yet.
+1. **Clothing recognition AI:** a bundled general-purpose ML Kit labeler is now integrated in the Android build pipeline. It can return image labels offline, but it is not a dedicated fashion classifier; category suggestions may be uncertain and must be confirmed by the user. Browser preview cannot call the native Android bridge.
 2. **Virtual try-on generation:** the fitting screen stores a personal photo and selected garments, but no generative try-on model is connected. It does not generate a fitted image.
 3. **Stylist:** current outfit suggestions are deterministic rules, not a trained AI stylist.
 4. **Planner:** reminders are stored locally; there is no calendar integration.
@@ -43,7 +43,8 @@ The CI check validates:
 ## Next engineering priorities
 
 1. Run the new CI validation and Android build; fix every failing check.
-2. Add a real on-device clothing classifier and verify its model license, size, Android runtime compatibility, and offline behavior.
+2. Validate the bundled ML Kit bridge on a real Android phone with airplane mode enabled; refine garment-label mapping and confidence thresholds.
+3. Replace general image labels with a fashion-specialist classifier after verifying model license, size, Android runtime compatibility, and offline behavior.
 4. Integrate a compatible on-device virtual try-on model only after checking its license and Android memory/runtime requirements.
 5. Add photo preprocessing, pose/person segmentation, garment masking, model download progress, model versioning, and an offline inference test.
 6. Perform real-device UI checks for Android status/navigation bars, keyboard behavior, file picker/camera, and long scrolling.
