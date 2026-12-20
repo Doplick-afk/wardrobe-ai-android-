@@ -28,12 +28,12 @@ The FASHN VTON repository lists these additional components:
 - YOLOX — Apache-2.0.
 - FASHN Human Parser — NVIDIA SegFormer license (non-commercial restriction).
 
-The FASHN VTON package currently lists `fashn-human-parser` as a dependency. Therefore, adopting the package exactly as-is is **not approved for commercial release** until the parser is replaced or separate written commercial permission is obtained.
+The FASHN VTON package imports `fashn-human-parser` in its standard pipeline, but the upstream pipeline supports `segmentation_free=True` and `garment_photo_type="flat-lay"`. In that mode, person masking and garment parsing are not needed. WARDROBE AI now applies a small pinned-source patch that bypasses parser initialization and both parser predictions, and supplies only the label metadata required at import time. The non-commercial parser package and weights are not installed or downloaded in our container. This parser-free mode is restricted to isolated flat-lay garment images; model-worn catalog photos still require a separately licensed parser or permission.
 
 ## Required integration conditions
 
 1. Keep the FASHN VTON model code and weights under their Apache-2.0 terms.
-2. Replace the non-commercial FASHN Human Parser with a separately verified commercially usable parser, or obtain written commercial permission from its rights holder.
+2. Keep the current commercial integration restricted to segmentation-free person inputs and flat-lay garment images; do not enable parser-based model-worn garment input until a commercially licensed parser or written permission is obtained.
 3. Audit every transitive dependency and every model checkpoint independently; a permissive top-level license does not override a restricted component license.
 4. Preserve Apache-2.0 notices and mark our modifications.
 5. Keep attribution and third-party notices in the app's legal/about materials.
