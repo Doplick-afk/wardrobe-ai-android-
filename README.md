@@ -7,3 +7,7 @@ GitHub Actions builds a debug APK on every push to main or manually from Actions
 
 ## Current scope
 This first Android package wraps the existing responsive web prototype in a Capacitor WebView. Wardrobe metadata is stored locally; clothing and personal photos are stored in IndexedDB on the device. Existing wardrobe photo data is migrated locally. No cloud account, backend, on-device recognition model, or virtual try-on generation is included yet. Treat this as a test build, not a production release.
+
+## Mobile interface refresh
+
+The app now uses a dark violet visual system inspired by the approved mobile reference: five primary bottom-navigation destinations, violet active states and actions, rounded wardrobe cards, compact mobile spacing, and a two-column fitting-room layout on standard phone widths. Planner remains reachable from the Profile screen. System browser chrome uses the matching dark theme. The fitting-room UI still reports honestly that local generative try-on is not installed; no synthetic result is shown.
