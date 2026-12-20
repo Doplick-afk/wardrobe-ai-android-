@@ -14,6 +14,14 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.face.Face;
+import com.google.mlkit.vision.face.FaceDetection;
+import com.google.mlkit.vision.face.FaceDetector;
+import com.google.mlkit.vision.face.FaceDetectorOptions;
+import com.google.android.gms.tasks.Tasks;
+import android.graphics.Rect;
+import java.util.List;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -90,6 +98,8 @@ public class WardrobeTryOnPlugin extends Plugin {
             person=limitSize(personRaw,MAX_OUTPUT_SIDE);
             garment=limitSize(garmentRaw,1200);
             mask=Bitmap.createScaledBitmap(maskRaw,person.getWidth(),person.getHeight(),true);
+            Bitmap faceSafeMask=protectFaceRegion(person,mask);
+            recycle(mask);mask=faceSafeMask;
 
             Fit pFit=fitSquare(person,Color.rgb(114,114,114));
             Fit gFit=fitSquare(garment,Color.rgb(245,245,245));
@@ -173,6 +183,38 @@ public class WardrobeTryOnPlugin extends Plugin {
         }
     }
 
+
+    // On-device face detection removes the complete head/face region from the editable clothing mask.
+    private Bitmap protectFaceRegion(Bitmap person,Bitmap sourceMask) throws Exception {
+        Bitmap safe=Bitmap.createBitmap(sourceMask);
+        FaceDetectorOptions options=new FaceDetectorOptions.Builder()
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+            .build();
+        FaceDetector detector=FaceDetection.getClient(options);
+        List<Face> faces;
+        try { faces=Tasks.await(detector.process(InputImage.fromBitmap(person,0))); }
+        finally { detector.close(); }
+        int width=safe.getWidth(),height=safe.getHeight();
+        int[] pixels=new int[width*height];safe.getPixels(pixels,0,width,0,0,width,height);
+        if(faces.isEmpty()){
+            int protectedBottom=(int)(height*0.16f);
+            for(int y=0;y<protectedBottom;y++)for(int x=0;x<width;x++)pixels[y*width+x]=Color.BLACK;
+        } else {
+            for(Face face:faces){
+                Rect b=face.getBoundingBox();
+                int padX=Math.max(8,(int)(b.width()*0.32f));
+                int padTop=Math.max(12,(int)(b.height()*0.45f));
+                int padBottom=Math.max(12,(int)(b.height()*0.30f));
+                int left=Math.max(0,b.left-padX),right=Math.min(width,b.right+padX);
+                int top=Math.max(0,b.top-padTop),bottom=Math.min(height,b.bottom+padBottom);
+                for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)pixels[y*width+x]=Color.BLACK;
+            }
+        }
+        safe.setPixels(pixels,0,width,0,0,width,height);
+        return safe;
+    }
     private Fit fitSquare(Bitmap source,int background){
         float scale=Math.min(SIZE/(float)source.getWidth(),SIZE/(float)source.getHeight());
         int width=Math.max(1,Math.min(SIZE,Math.round(source.getWidth()*scale)));
