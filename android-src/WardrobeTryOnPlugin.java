@@ -108,12 +108,16 @@ public class WardrobeTryOnPlugin extends Plugin {
                 for (int i = 0; i < SIZE * SIZE; i++) {
                     int pc = maskValues[i] > 0.5f ? blurPixels[i] : originalPixels[i];
                     int gc = garmentPixels[i];
+                    int ga = Color.alpha(gc);
+                    int gr = (Color.red(gc) * ga + 245 * (255 - ga)) / 255;
+                    int ggreen = (Color.green(gc) * ga + 245 * (255 - ga)) / 255;
+                    int gb = (Color.blue(gc) * ga + 245 * (255 - ga)) / 255;
                     personValues[i] = Color.red(pc) / 127.5f - 1f;
                     personValues[SIZE * SIZE + i] = Color.green(pc) / 127.5f - 1f;
                     personValues[2 * SIZE * SIZE + i] = Color.blue(pc) / 127.5f - 1f;
-                    garmentValues[i] = Color.red(gc) / 127.5f - 1f;
-                    garmentValues[SIZE * SIZE + i] = Color.green(gc) / 127.5f - 1f;
-                    garmentValues[2 * SIZE * SIZE + i] = Color.blue(gc) / 127.5f - 1f;
+                    garmentValues[i] = gr / 127.5f - 1f;
+                    garmentValues[SIZE * SIZE + i] = ggreen / 127.5f - 1f;
+                    garmentValues[2 * SIZE * SIZE + i] = gb / 127.5f - 1f;
                 }
                 OrtEnvironment env = OrtEnvironment.getEnvironment();
                 personTensor = OnnxTensor.createTensor(env, FloatBuffer.wrap(personValues), new long[]{1,3,SIZE,SIZE});
