@@ -6,7 +6,7 @@ Private Android wrapper for the WARDROBE AI Dark Luxury web prototype.
 GitHub Actions builds a debug APK on every push to main or manually from Actions → Build WARDROBE AI Android APK. Download the `wardrobe-ai-debug-apk` artifact.
 
 ## Current scope
-This first Android package wraps the existing responsive web prototype in a Capacitor WebView. Wardrobe metadata is stored locally; clothing and personal photos are stored in IndexedDB on the device. Existing wardrobe photo data is migrated locally. No cloud account, backend, on-device recognition model, or virtual try-on generation is included yet. Treat this as a test build, not a production release.
+This first Android package wraps the existing responsive web prototype in a Capacitor WebView. Wardrobe metadata is stored locally; clothing and personal photos are stored in IndexedDB on the device. Existing wardrobe photo data is migrated locally. No cloud account or backend is included. The Android package includes a general-purpose on-device image-labeling model for initial garment suggestions; dedicated fashion recognition and virtual try-on generation remain under development. Treat this as a test build, not a production release.
 
 ## Mobile interface refresh
 
@@ -17,3 +17,7 @@ The app now uses a dark violet visual system inspired by the approved mobile ref
 The Android APK now includes a native bridge to the bundled Google ML Kit Image Labeling model. After installation, image labels are produced on the device without uploading the photo. The UI maps some returned labels to wardrobe categories and estimates a dominant colour locally. This is a general-purpose image-labeling model, not a specialist fashion classifier; the user must confirm the suggested category and colour. The web preview does not have access to the Android native model.
 
 Virtual try-on generation is still not implemented: the fitting room stores the portrait and garment selections locally but does not yet synthesize a changed outfit. Do not treat the saved selection screen as a generated try-on.
+
+## Notifications
+
+In-app toast notifications are displayed at the top of the screen, respecting the Android status-bar safe area, with an accessible live announcement.
