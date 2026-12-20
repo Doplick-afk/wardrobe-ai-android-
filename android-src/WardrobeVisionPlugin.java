@@ -34,12 +34,6 @@ public class WardrobeVisionPlugin extends Plugin {
             byte[] bytes=Base64.decode(encoded,Base64.DEFAULT);
             source=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
             if(source==null)throw new IllegalArgumentException("Не удалось прочитать изображение");
-            inputBitmap=Bitmap.createScaledBitmap(source,SIZE,SIZE,true);
-            float[] input=new float[3*SIZE*SIZE];
-            for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++){
-                int c=inputBitmap.getPixel(x,y),p=y*SIZE+x;
-                input[p]=Color.red(c)/255f;input[SIZE*SIZE+p]=Color.green(c)/255f;input[2*SIZE*SIZE+p]=Color.blue(c)/255f;
-            }
             OrtEnvironment env=OrtEnvironment.getEnvironment();
             File model=new File(getContext().getFilesDir(),"wardrobe-fashion.onnx");
             if(!model.exists())try(java.io.InputStream in=getContext().getAssets().open("wardrobe-fashion.onnx");FileOutputStream out=new FileOutputStream(model)){
@@ -47,7 +41,16 @@ public class WardrobeVisionPlugin extends Plugin {
             }
             try(OrtSession.SessionOptions options=new OrtSession.SessionOptions();OrtSession session=env.createSession(model.getAbsolutePath(),options)){
                 String inputName=session.getInputNames().iterator().next();
-                tensor=OnnxTensor.createTensor(env,FloatBuffer.wrap(input),new long[]{1,3,SIZE,SIZE});
+                long[] modelShape=((TensorInfo)session.getInputInfo().get(inputName).getInfo()).getShape();
+                int targetH=modelShape.length>2&&modelShape[2]>0?(int)modelShape[2]:640;
+                int targetW=modelShape.length>3&&modelShape[3]>0?(int)modelShape[3]:640;
+                inputBitmap=Bitmap.createScaledBitmap(source,targetW,targetH,true);
+                float[] input=new float[3*targetH*targetW];
+                for(int y=0;y<targetH;y++)for(int x=0;x<targetW;x++){
+                    int c=inputBitmap.getPixel(x,y),p=y*targetW+x;
+                    input[p]=Color.red(c)/255f;input[targetH*targetW+p]=Color.green(c)/255f;input[2*targetH*targetW+p]=Color.blue(c)/255f;
+                }
+                tensor=OnnxTensor.createTensor(env,FloatBuffer.wrap(input),new long[]{1,3,targetH,targetW});
                 outputs=session.run(Collections.singletonMap(inputName,tensor));
                 JSArray detections=new JSArray(),shapes=new JSArray();
                 for(int oi=0;oi<outputs.size();oi++){
@@ -56,7 +59,8 @@ public class WardrobeVisionPlugin extends Plugin {
                     if(oi==0)decodeDetectionOutput(out.getValue(),shape,detections);
                 }
                 JSObject result=new JSObject();result.put("engine","WARDROBE AI Fashion Vision / YOLO26s-seg ONNX");
-                result.put("labels",detections);result.put("outputShapes",shapes);result.put("model","DeepFashion2 13-class baseline");
+                result.put("labels",detections);result.put("outputShapes",shapes);result.put("inputSize",targetW+"x"+targetH);
+                result.put("model","DeepFashion2 13-class baseline");
                 call.resolve(result);
             }
         }catch(Exception e){call.reject("Ошибка локальной fashion-модели: "+e.getMessage(),e);}
