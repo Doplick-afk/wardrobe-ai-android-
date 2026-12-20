@@ -2,6 +2,8 @@
 
 Review date: 2026-12-20
 
+Product constraint update: offline-only; no remote inference API.
+
 ## Decision
 
 Select **FASHN VTON v1.5** as the provisional virtual try-on base for WARDROBE AI.
@@ -55,8 +57,9 @@ The released FASHN VTON weights are not a practical direct runtime for an ordina
 - [x] Reviewed the official code and model-weight license declarations.
 - [x] Identified the non-commercial parser dependency that must not be included unchanged.
 - [ ] Select and audit a commercially usable replacement human parser.
-- [ ] Integrate the model into WARDROBE AI.
-- [ ] Download weights and run real inference tests.
+- [ ] Validate Android runtime compatibility and memory/performance feasibility.
+- [ ] Integrate an on-device model into WARDROBE AI.
+- [ ] Bundle or locally import weights; run real inference tests in airplane mode.
 - [ ] Validate quality on diverse user photos and garments.
 
 This is an engineering license review, not legal advice. Before commercial launch, obtain a legal review of the complete dependency, dataset, and model-weight chain.
