@@ -18,6 +18,8 @@ jobs:
         run: npm run build
       - name: Validate application UI and JavaScript
         run: node scripts/check-html.mjs
+      - name: Validate Python training pipeline syntax
+        run: python -m py_compile training/prepare_fashionpedia.py training/train_wardrobe_vision.py
       - run: npx cap add android
       - name: Add offline Android fashion vision engine
         run: node scripts/patch-android.mjs
