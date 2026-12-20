@@ -24,12 +24,68 @@
 /* Mobile-first navigation and safe-area polish */
 @media(max-width:900px){.sidebar{position:fixed;z-index:30;left:0;right:0;top:auto;bottom:0;height:auto;width:100%;padding:7px 8px calc(7px + env(safe-area-inset-bottom));display:block;background:rgba(13,13,13,.96);backdrop-filter:blur(18px);border:0;border-top:1px solid #30291f}.sidebar>div:first-child,.side-foot{display:none}.nav{display:flex;align-items:stretch;justify-content:space-around;gap:2px;margin:0;width:100%;max-width:none;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:1 0 52px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:7px 3px 6px;font-size:8px;line-height:1.15;white-space:nowrap;border-radius:9px}.nav button i{font-size:17px;width:auto;line-height:1}.main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}.toast{bottom:calc(82px + env(safe-area-inset-bottom))}}
 @media(max-width:600px){.main{padding-top:17px;padding-left:13px;padding-right:13px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}.top{align-items:flex-start}.avatar{width:36px;height:36px;flex-shrink:0}.hero{min-height:220px}.section{margin-top:27px}.section-head{gap:10px;align-items:center}.section-head .btn{flex-shrink:0}.toolbar>*{max-width:100%}.search{min-width:0;flex:1 1 100%;width:100%}.tryon-panel{padding:14px}.tryon-photo{min-height:230px}}
+
+/* WARDROBE AI — violet mobile product direction */
+:root{--bg:#08080d;--panel:#15151f;--panel2:#1d1d2a;--line:#29283a;--text:#f7f5ff;--muted:#9a98aa;--gold:#8b4dff;--gold2:#c39bff;--white:#fff;--radius:19px}
+body{background:radial-gradient(ellipse at 50% -18%,#24133f 0%,#0b0a12 42%,#08080d 75%);font-family:Inter,Roboto,Arial,sans-serif;letter-spacing:0}
+.sidebar{background:rgba(10,9,17,.94);border-color:#252238}
+.logo{font:700 20px/1.1 Inter,Arial,sans-serif;letter-spacing:-.7px}.logo span{color:#a56bff}
+.tag{color:#8e7da9;letter-spacing:1.5px}
+.nav button{color:#9692a7;border-radius:13px;font-size:11px}.nav button i{color:#a36cff}.nav button.active,.nav button:hover{background:#211832;border-color:#56318a;color:#fff}
+.main{padding-top:27px}
+.eyebrow{color:#b58aff;letter-spacing:1.7px}
+h1{font:700 29px/1.12 Inter,Arial,sans-serif;letter-spacing:-.8px}
+.sub{color:#a6a2b5}
+.avatar{background:linear-gradient(145deg,#8a45ff,#442080);border:2px solid #a56cff;color:#fff;font-family:Inter,Arial,sans-serif;font-weight:700}
+.hero{min-height:290px;border:1px solid #3b2b58;border-radius:24px;background:linear-gradient(105deg,rgba(8,8,15,.98) 0%,rgba(18,13,31,.91) 50%,rgba(52,26,82,.65) 100%),radial-gradient(circle at 85% 50%,#7542b8,#171020 55%);padding:30px;box-shadow:0 18px 50px #0007}
+.hero:after{width:300px;height:300px;border-color:#a66aff38;right:-2%;top:-20px;box-shadow:0 0 0 32px #9b63ff0b,0 0 0 65px #9b63ff08}
+.hero h2{font:700 32px/1.14 Inter,Arial,sans-serif;letter-spacing:-.9px}.hero p{color:#c0b9d1;font-size:13px}
+.hero-art{font:700 112px Inter,Arial,sans-serif;color:#a86aff;opacity:.5;margin-right:2%}
+.btn{background:linear-gradient(110deg,#8a42f5,#6434d8);border:1px solid #a477ff;color:#fff;border-radius:14px;padding:14px 19px;font-size:10px;letter-spacing:.5px;box-shadow:0 7px 22px #6b35c533}
+.btn:hover{background:linear-gradient(110deg,#a15dff,#7544ec)}
+.btn.ghost{background:#171321;color:#c39bff;border-color:#7649b4;box-shadow:none}
+.section-head h3{font:700 21px Inter,Arial,sans-serif;letter-spacing:-.4px}
+.section-head p{color:#9995aa}
+.stats{gap:9px}.stat{background:linear-gradient(145deg,#191824,#12121a);border:1px solid #29263a;border-radius:16px}.stat strong{font:700 27px Inter,Arial,sans-serif;color:#fff}.stat span{color:#aaa4bc;letter-spacing:.5px}
+.wardrobe{gap:12px}.item{background:#171721;border:1px solid #2b293b;border-radius:17px;box-shadow:0 8px 20px #0003}.photo{height:190px;background:linear-gradient(145deg,#282737,#171620)}.photo img{object-fit:contain;padding:7px}.item-info{padding:12px 13px 14px}.item-info b{font-size:12px;font-weight:650}.item-info small{color:#aaa5b8}.round{background:#171321;border:1px solid #ffffff25}
+.outfit-card,.planner,.profile-box,.tryon-panel{background:linear-gradient(145deg,#191824,#12121a);border:1px solid #2d2a40;border-radius:18px}
+.look{background:linear-gradient(145deg,#252236,#171620);border-radius:13px}.look-piece{border-color:#41345c;background:#211c2e}.pill{border-color:#64429a;color:#c39bff}
+.search,.select{background:#171620;color:#f4f0ff;border:1px solid #343047;border-radius:12px}.select:focus,.search:focus{border-color:#9c65ff}
+.modal-bg{background:#030208d9}.modal{background:#171621;border:1px solid #3b3151;border-radius:22px}.field input,.field select{background:#0d0c14;border-color:#383248}.upload{background:#171321;border:1px dashed #7651aa;border-radius:14px;color:#c0a3ed}
+.toast{background:#9b63ff;color:#fff;bottom:calc(24px + env(safe-area-inset-bottom))}
+.tryon-panel{padding:17px}.tryon-photo{background:#11101a;border:1px dashed #594178;border-radius:15px}.tryon-choice{background:#111019;border:1px solid #302b42;border-radius:13px}.tryon-choice input{accent-color:#985cff}.tryon-status{background:#21172f;border-color:#65428d;color:#d4b8ff;border-radius:13px}
+.profile-box b{font:700 17px Inter,Arial,sans-serif}.profile-box p{color:#aaa5b8}
+@media(max-width:900px){
+ .sidebar{background:rgba(10,9,17,.96);border-top:1px solid #302642;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+ .nav button{flex:1 1 0;min-width:0;font-size:9px;gap:4px;padding:8px 2px 6px}
+ .nav button i{font-size:19px;color:#a56cff}
+ .nav button.active{background:#211532;color:#fff}
+ .main{padding-top:18px}
+}
+@media(max-width:600px){
+ .main{padding-left:14px;padding-right:14px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .top{align-items:center;margin-bottom:19px}.top .eyebrow{font-size:8px}.top h1{font-size:25px;margin:6px 0}.sub{font-size:11px;max-width:290px}
+ .hero{min-height:240px;padding:22px 19px;border-radius:21px}.hero-copy{max-width:78%}.hero h2{font-size:27px}.hero p{font-size:11px;line-height:1.65}.hero-art{font-size:58px;position:absolute;right:9px;bottom:18px}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{padding:12px 8px}.stat strong{font-size:21px}.stat span{font-size:7px;line-height:1.35;display:block}
+ .wardrobe{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo{height:166px}.item-info{padding:10px}.item-info b{font-size:11px}
+ .section{margin-top:24px}.section-head h3{font-size:18px}.section-head p{font-size:10px}
+ .toolbar{gap:7px}.toolbar .select{flex:1 1 auto;min-width:0}
+ .tryon-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:9px;align-items:start}
+ .tryon-panel{padding:10px;min-width:0}.tryon-note{font-size:9px;line-height:1.5}
+ .tryon-photo{min-height:240px;padding:6px}.tryon-photo img{max-height:350px;object-fit:cover}
+ .tryon-items{grid-template-columns:1fr;gap:7px}.tryon-choice{padding:6px;gap:6px}.tryon-choice img,.tryon-choice .choice-emoji{width:39px;height:47px}.tryon-choice span{font-size:9px}
+ .tryon-status{font-size:9px;padding:9px}.tryon-grid .btn{font-size:8px;padding:12px 7px}
+ .outfit{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr}
+ .modal{padding:20px;max-height:85dvh;overflow:auto}
+}
+@media(max-width:380px){.tryon-grid{grid-template-columns:1fr}.tryon-photo{min-height:210px}}
+
 </style></head>
 <body>
 <div class="app">
 <aside class="sidebar"><div><div class="logo">WARDROBE <span>AI</span></div><div class="tag">ПЕРСОНАЛЬНЫЙ СТИЛИСТ</div></div>
-<nav class="nav"><button class="active" data-page="overview"><i>⌂</i>Главная</button><button data-page="wardrobe"><i>▤</i>Гардероб</button><button data-page="stylist"><i>✧</i>Стилист</button><button data-page="tryon"><i>◈</i>Примерочная</button><button data-page="planner"><i>▦</i>Планы</button><button data-page="profile"><i>◉</i>Профиль</button></nav>
-<div class="side-foot">YOUR STYLE, CONSIDERED.<br>WARDROBE AI · PRIVATE BETA 02</div></aside>
+<nav class="nav"><button class="active" data-page="overview"><i>⌂</i>Главная</button><button data-page="wardrobe"><i>♧</i>Гардероб</button><button data-page="tryon"><i>◉</i>Примерочная</button><button data-page="stylist"><i>✦</i>Образы</button><button data-page="profile"><i>♙</i>Профиль</button></nav>
+<div class="side-foot">YOUR STYLE, CONSIDERED.<br>WARDROBE AI · YOUR PERSONAL STYLIST</div></aside>
 <main class="main">
 <header class="top"><div><div class="eyebrow" id="dateLabel">PERSONAL STYLE, EVERY DAY</div><h1 id="greeting">Доброе утро.</h1><div class="sub">Создавай образы из вещей, которые уже есть у тебя.</div></div><div class="avatar">W</div></header>
 <section class="page active" id="overview">
@@ -41,7 +97,7 @@
 <section class="page" id="wardrobe"><div class="section-head"><div><h3>Мой гардероб</h3><p>Все твои вещи в одном месте.</p></div><button class="btn small" id="addItem">＋ ДОБАВИТЬ ВЕЩЬ</button></div><div class="toolbar"><input class="search" id="search" placeholder="Поиск по гардеробу..."><select class="select" id="categoryFilter"><option value="all">Все категории</option><option value="Tops">Верх</option><option value="Bottoms">Низ</option><option value="Outerwear">Верхняя одежда</option><option value="Shoes">Обувь</option><option value="Accessories">Аксессуары</option><option value="Other">Другое</option></select><select class="select" id="sort"><option value="new">Недавно добавлено</option><option value="az">По названию А–Я</option></select></div><div class="wardrobe" id="allGrid"></div></section>
 <section class="page" id="stylist"><div class="section-head"><div><h3>Персональный стилист</h3><p>Продуманные сочетания из твоих вещей.</p></div></div><div class="planner" style="margin-bottom:16px"><div class="eyebrow">ПАРАМЕТРЫ ОБРАЗА</div><div class="toolbar" style="margin-top:13px"><select class="select" id="occasion"><option value="Everyday">На каждый день</option><option value="Work">Работа</option><option value="Evening">Вечерний выход</option><option value="Travel">Путешествие</option><option value="Special">Особый случай</option></select><select class="select" id="mood"><option value="Considered">Сдержанный</option><option value="Relaxed">Расслабленный</option><option value="Elevated">Элегантный</option><option value="Minimal">Минимализм</option></select><button class="btn small" id="curate">СОБРАТЬ ОБРАЗ ↗</button></div><p style="margin:0">Подборка использует сохранённые вещи. Добавь больше предметов для разнообразия.</p></div><div class="outfit" id="stylistLooks"><div class="empty">Стилист готов. Добавь несколько вещей, чтобы начать.</div></div></section>
 <section class="page" id="planner"><div class="section-head"><div><h3>Планирование образов</h3><p>Подготовь образы к важным событиям.</p></div></div><div class="planner"><div class="eyebrow">ТВОЙ КАЛЕНДАРЬ</div><p>Запланируй образ на нужную дату. Синхронизация с календарём появится позже.</p><div class="field"><label>Дата</label><input type="date" id="planDate"></div><button class="btn small" id="savePlan">СОХРАНИТЬ НАПОМИНАНИЕ</button><div id="planList" style="margin-top:18px"></div></div></section>
-<section class="page" id="profile"><div class="section-head"><div><h3>Профиль стиля</h3><p>Расскажи стилисту, что тебе нравится.</p></div></div><div class="profile-grid"><div class="profile-box"><b>Твоя эстетика</b><p>Quiet luxury · Minimal · Modern classic</p></div><div class="profile-box"><b>Цветовая палитра</b><p>Neutrals · Charcoal · Ivory · Earth tones</p></div><div class="profile-box"><b>Предпочтения по посадке</b><p>Комфортная посадка и сбалансированные пропорции</p></div><div class="profile-box"><b>Конфиденциальность</b><p>Твои вещи и фотографии хранятся локально на устройстве. Облачная синхронизация пока не используется.</p></div></div></section>
+<section class="page" id="profile"><div class="section-head"><div><h3>Профиль стиля</h3><p>Расскажи стилисту, что тебе нравится.</p></div></div><div class="profile-grid"><div class="profile-box"><b>Твоя эстетика</b><p>Quiet luxury · Minimal · Modern classic</p></div><div class="profile-box"><b>Цветовая палитра</b><p>Neutrals · Charcoal · Ivory · Earth tones</p></div><div class="profile-box"><b>Предпочтения по посадке</b><p>Комфортная посадка и сбалансированные пропорции</p></div><div class="profile-box"><b>Конфиденциальность</b><p>Твои вещи и фотографии хранятся локально на устройстве. Облачная синхронизация пока не используется.</p></div><div class="profile-box"><b>Планы и события</b><p>Подготовь образы заранее и сохрани напоминания.</p><button class="btn ghost small" data-goto="planner" style="margin-top:12px">ОТКРЫТЬ ПЛАНЫ ↗</button></div></div></section>
 
 <section class="page" id="tryon">
   <div class="section-head"><div><h3>Виртуальная примерочная</h3><p>Собирай образ из вещей своего гардероба.</p></div></div>
