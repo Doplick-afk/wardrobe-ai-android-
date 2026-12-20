@@ -14,7 +14,7 @@ The app now uses a dark violet visual system inspired by the approved mobile ref
 
 ## On-device garment photo analysis
 
-The Android APK now includes a native bridge to the bundled Google ML Kit Image Labeling model. After installation, image labels are produced on the device without uploading the photo. The UI maps some returned labels to wardrobe categories and estimates a dominant colour locally. This is a general-purpose image-labeling model, not a specialist fashion classifier; the user must confirm the suggested category and colour. The web preview does not have access to the Android native model.
+The Android APK build bundles a dedicated 13-class YOLO26s-seg fashion model in ONNX format and uses ONNX Runtime Android for on-device inference. The current model predicts garment categories; the interface also estimates a dominant colour locally. The model's reported metrics have not been independently reproduced, and its detection decoder still requires real-device validation. The web preview does not have access to the Android native model.
 
 Virtual try-on generation is still not implemented: the fitting room stores the portrait and garment selections locally but does not yet synthesize a changed outfit. Do not treat the saved selection screen as a generated try-on.
 
