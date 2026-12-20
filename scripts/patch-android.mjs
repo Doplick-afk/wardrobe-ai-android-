@@ -27,7 +27,7 @@ let manifestText=readFileSync(manifest,'utf8');
 manifestText=manifestText.replace(/\s*<uses-permission\b(?=[^>]*android:name=["']android\.permission\.INTERNET["'])[^>]*\/>/g,'');
 // Capacitor library manifests can reintroduce INTERNET during manifest merging.
 if(!manifestText.includes('xmlns:tools=')) manifestText=manifestText.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
-if(!manifestText.includes('tools:node="remove"')) manifestText=manifestText.replace('<application', '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />\\n    <application');
+if(!manifestText.includes('tools:node="remove"')) manifestText=manifestText.replace('<application', '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />\n    <application');
 writeFileSync(manifest,manifestText);
 
 const sourceVton=join(root,'android-src/assets/vton');
