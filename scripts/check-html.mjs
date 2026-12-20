@@ -21,3 +21,12 @@ for (const id of ['overview','wardrobe','stylist','tryon','planner','profile','i
 }
 assert(!html.includes('http://127.0.0.1:8000'), 'Found a broken localhost-only API dependency');
 console.log('WARDROBE AI UI checks passed: ' + ids.length + ' unique IDs, ' + pageIds.size + ' pages, ' + scripts.length + ' script block(s).');
+
+// Storage regression checks: wardrobe metadata stays small; binary photos live in IndexedDB.
+assert(html.includes("indexedDB.open(TRYON_DB,2)"), 'IndexedDB schema v2 is required');
+assert(html.includes("createObjectStore(GARMENT_STORE)"), 'Garment photo object store is missing');
+assert(html.includes('await garmentPhotoPut(id,dataUrlToBlob(pendingImage))'), 'New garment photos must be stored as Blobs in IndexedDB');
+assert(html.includes('migrateLegacyGarmentImages()'), 'Legacy data-URL photo migration must be retained');
+assert(!html.includes('image:pendingImage'), 'Do not store photo data URLs in localStorage wardrobe metadata');
+assert(html.includes('hydrateGarmentImages(box)'), 'Fitting room must load local garment photos');
+console.log('WARDROBE AI storage checks passed: garment images use IndexedDB.');
