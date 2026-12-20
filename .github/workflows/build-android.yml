@@ -17,6 +17,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Relax robust clothing detection matching
+        run: node scripts/patch-tryon-detection.mjs
       - name: Build browser bridge
         run: npm run build
       - name: Validate application UI and JavaScript
