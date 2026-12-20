@@ -11,3 +11,9 @@ This first Android package wraps the existing responsive web prototype in a Capa
 ## Mobile interface refresh
 
 The app now uses a dark violet visual system inspired by the approved mobile reference: five primary bottom-navigation destinations, violet active states and actions, rounded wardrobe cards, compact mobile spacing, and a two-column fitting-room layout on standard phone widths. Planner remains reachable from the Profile screen. System browser chrome uses the matching dark theme. The fitting-room UI still reports honestly that local generative try-on is not installed; no synthetic result is shown.
+
+## On-device garment photo analysis
+
+The Android APK now includes a native bridge to the bundled Google ML Kit Image Labeling model. After installation, image labels are produced on the device without uploading the photo. The UI maps some returned labels to wardrobe categories and estimates a dominant colour locally. This is a general-purpose image-labeling model, not a specialist fashion classifier; the user must confirm the suggested category and colour. The web preview does not have access to the Android native model.
+
+Virtual try-on generation is still not implemented: the fitting room stores the portrait and garment selections locally but does not yet synthesize a changed outfit. Do not treat the saved selection screen as a generated try-on.
