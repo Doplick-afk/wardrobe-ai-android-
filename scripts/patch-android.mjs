@@ -20,5 +20,13 @@ if(existsSync(variables)){
 } else {
   throw new Error('Generated Android variables.gradle is missing');
 }
+
+const manifest=join(app,'src/main/AndroidManifest.xml');
+if(!existsSync(manifest))throw new Error('Generated AndroidManifest.xml is missing');
+let manifestText=readFileSync(manifest,'utf8');
+manifestText=manifestText.replace(/\\s*<uses-permission[^>]*android\\.permission\\.INTERNET[^>]*\\/>/g,'');
+if(/android\\.permission\\.INTERNET/.test(manifestText))throw new Error('INTERNET permission could not be removed from offline APK');
+writeFileSync(manifest,manifestText);
+
 mkdirSync(join(app,'src/main/assets'),{recursive:true});
-console.log('Native fashion ONNX runtime and offline VTON capability gate configured.');
+console.log('Native fashion ONNX runtime and offline VTON capability gate configured; INTERNET permission removed.');
