@@ -38,3 +38,8 @@ python training/infer_wardrobe_tryon.py --checkpoint runs/wardrobe-tryon/best.pt
 - Для полноценной примерки необходимы тысячи/десятки тысяч качественных согласованных пар, раздельные train/validation/test, права на все изображения и мощная GPU.
 - Текущий минимальный diffusion baseline обучается на RGB-триплетах и не содержит ещё отдельного pose/segmentation control. Это первая собственная версия архитектуры, а не финальное качество коммерческого стилиста.
 - Не включать в APK до обучения, оценки и оптимизации; не отправлять пользовательские фотографии в облако.
+
+
+## Original WARDROBE VISION architecture
+
+The project includes `training/wardrobe_vision_model.py`, an original U-Net semantic-segmentation architecture with 14 output labels (background + 13 garment classes), initialized from random weights. Train with `training/train_wardrobe_vision_unet.py`; test with `training/infer_wardrobe_vision.py`. This is a separate from-scratch architecture, not a third-party checkpoint. The previous YOLO pipeline remains as an experimental baseline only.
