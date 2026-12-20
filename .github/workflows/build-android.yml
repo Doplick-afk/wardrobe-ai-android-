@@ -14,9 +14,13 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Build browser bridge
+        run: npm run build
       - name: Validate application UI and JavaScript
         run: node scripts/check-html.mjs
       - run: npx cap add android
+      - name: Add offline Android vision engine
+        run: node scripts/patch-android.mjs
       - run: npx cap sync android
       - uses: actions/setup-java@v4
         with:
