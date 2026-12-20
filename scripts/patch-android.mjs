@@ -11,8 +11,8 @@ writeFileSync(gradle,content);
 const variables=join(root,'android/variables.gradle');
 if(existsSync(variables)){
   let v=readFileSync(variables,'utf8');
-  if(/minSdkVersion\\s*=\\s*\\d+/.test(v)){
-    v=v.replace(/minSdkVersion\\s*=\\s*\\d+/, 'minSdkVersion = 24');
+  if(/minSdkVersion\s*=\s*\d+/.test(v)){
+    v=v.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
   } else {
     throw new Error('Could not locate minSdkVersion in android/variables.gradle');
   }
