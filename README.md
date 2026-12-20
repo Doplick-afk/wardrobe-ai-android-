@@ -31,3 +31,14 @@ Training scripts are in `training/`. They prepare a Fashionpedia subset with exp
 ## Local virtual try-on
 
 The app does not yet generate try-on images. The 2026 Mobile-VTON research implementation was evaluated as a candidate, but its code and checkpoints use CC BY-NC-SA 4.0, so they are not approved for a commercial app without separate written permission. No cloud inference is used as a fallback. The try-on engine remains disabled until a model with a suitable license is converted, validated and tested offline on real Android hardware.
+
+
+## Original WARDROBE AI models
+
+The project now contains original model source code and from-scratch training entry points:
+- `training/wardrobe_tryon_model.py` — original conditional diffusion U-Net for virtual try-on.
+- `training/train_wardrobe_tryon.py` — trains only from random initialization on legally usable paired person/garment/target triplets.
+- `training/infer_wardrobe_tryon.py` — local inference from a trained checkpoint.
+- `training/train_wardrobe_vision_from_scratch.py` — trains the fashion segmentation model with `pretrained=False`.
+
+These are source code and training pipelines, not trained production models. No new checkpoint or measured try-on quality is claimed yet. Real training requires a rights-cleared paired dataset and suitable GPU compute. See `docs/OUR_OWN_MODELS.md`.
