@@ -24,11 +24,13 @@ Sources:
 
 ## Training pipeline
 
-1. Download Fashionpedia train images and annotations from the official project links.
+Install Python dependencies with `pip install ultralytics huggingface_hub`. The fine-tuning code uses the Ultralytics training stack; review its AGPL-3.0/Enterprise licensing implications before shipping a derived model inside a commercial app.
+
+1. Download Fashionpedia train images and annotations from the official project links using `bash training/download_and_prepare.sh`.
 2. Run `python training/prepare_fashionpedia.py --images-zip train2020.zip --annotations instances_attributes_train2020.json --output training/data`.
 3. Inspect the generated `license_report.json` and class counts. The script excludes images without explicit CC BY 4.0 license metadata.
 4. Run `python training/train_wardrobe_vision.py --data training/data/data.yaml --base-checkpoint best.pt --epochs 30 --imgsz 416`.
-5. Evaluate against a held-out validation split and inspect per-class precision/recall, mAP50-95, false positives, and segmentation quality before promoting a checkpoint.
+5. Evaluate against the deterministic held-out validation split and inspect per-class precision/recall, mAP50-95, false positives, and segmentation quality before promoting a checkpoint.
 6. Export to ONNX and verify numerical parity and output tensor shapes before bundling it into Android.
 
 ## Current limitations
