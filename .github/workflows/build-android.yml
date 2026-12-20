@@ -28,6 +28,7 @@ jobs:
           curl -L --fail --retry 3 --retry-delay 2 \
             "https://huggingface.co/HasanKabir23/Yolov26s-DeepFashion2/resolve/main/best.onnx" \
             -o android/app/src/main/assets/wardrobe-fashion.onnx
+          echo "485bc106721febbd82fe24297e12a9fb49a435a552afff1e6b76308716555f76  android/app/src/main/assets/wardrobe-fashion.onnx" | sha256sum -c -
           test "$(stat -c%s android/app/src/main/assets/wardrobe-fashion.onnx)" -gt 1000000
       - name: Verify fashion model asset
         run: node scripts/check-model.mjs android/app/src/main/assets/wardrobe-fashion.onnx
