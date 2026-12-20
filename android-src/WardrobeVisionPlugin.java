@@ -1,7 +1,10 @@
 package com.wardrobeai.app;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.util.Base64;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -27,7 +30,7 @@ import java.util.List;
 public class WardrobeVisionPlugin extends Plugin {
     private static final String[] CLASSES = {"short_sleeve_top","long_sleeve_top","short_sleeve_outwear","long_sleeve_outwear","vest","sling","shorts","trousers","skirt","short_sleeve_dress","long_sleeve_dress","vest_dress","sling_dress"};
     private static final int SIZE=416;
-    private static final float CONFIDENCE_THRESHOLD=0.20f;
+    private static final float CONFIDENCE_THRESHOLD=0.28f;
     private static final int MAX_DETECTIONS=12;
 
     @PluginMethod public void analyzeImage(PluginCall call) {
@@ -37,7 +40,7 @@ public class WardrobeVisionPlugin extends Plugin {
     }
 
     private void runFashionModel(PluginCall call,String encoded) {
-        Bitmap source=null,inputBitmap=null; OnnxTensor tensor=null; OrtSession.Result outputs=null;
+        Bitmap source=null,inputBitmap=null,resized=null; OnnxTensor tensor=null; OrtSession.Result outputs=null;
         try {
             byte[] bytes=Base64.decode(encoded,Base64.DEFAULT);
             source=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
@@ -52,7 +55,15 @@ public class WardrobeVisionPlugin extends Plugin {
                 long[] modelShape=((TensorInfo)session.getInputInfo().get(inputName).getInfo()).getShape();
                 int targetH=modelShape.length>2&&modelShape[2]>0?(int)modelShape[2]:SIZE;
                 int targetW=modelShape.length>3&&modelShape[3]>0?(int)modelShape[3]:SIZE;
-                inputBitmap=Bitmap.createScaledBitmap(source,targetW,targetH,true);
+                float scale=Math.min(targetW/(float)source.getWidth(),targetH/(float)source.getHeight());
+                int resizedW=Math.max(1,Math.round(source.getWidth()*scale));
+                int resizedH=Math.max(1,Math.round(source.getHeight()*scale));
+                int padX=(targetW-resizedW)/2,padY=(targetH-resizedH)/2;
+                resized=Bitmap.createScaledBitmap(source,resizedW,resizedH,true);
+                inputBitmap=Bitmap.createBitmap(targetW,targetH,Bitmap.Config.ARGB_8888);
+                Canvas canvas=new Canvas(inputBitmap);canvas.drawColor(Color.rgb(114,114,114));
+                Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.ANTI_ALIAS_FLAG);
+                canvas.drawBitmap(resized,padX,padY,paint);
                 float[] input=new float[3*targetH*targetW];
                 for(int y=0;y<targetH;y++)for(int x=0;x<targetW;x++){
                     int c=inputBitmap.getPixel(x,y),p=y*targetW+x;
@@ -69,21 +80,23 @@ public class WardrobeVisionPlugin extends Plugin {
                     if(oi==1){prototypeRaw=out.getValue();prototypeShape=shape;}
                 }
                 if(detectionRaw!=null&&detectionShape!=null){
-                    decodeDetectionOutput(detectionRaw,detectionShape,prototypeRaw,prototypeShape,targetW,targetH,source.getWidth(),source.getHeight(),detections);
+                    decodeDetectionOutput(detectionRaw,detectionShape,prototypeRaw,prototypeShape,targetW,targetH,
+                        source.getWidth(),source.getHeight(),scale,padX,padY,detections);
                 }
                 JSObject result=new JSObject();result.put("engine","WARDROBE AI Fashion Vision / YOLO26s-seg ONNX");
                 result.put("labels",detections);result.put("outputShapes",shapes);result.put("inputSize",targetW+"x"+targetH);
+                result.put("preprocessing","letterbox-aspect-preserving");
                 result.put("model","DeepFashion2 13-class instance segmentation");
                 result.put("segmentationMasks",prototypeRaw!=null);
                 call.resolve(result);
             }
         }catch(Exception e){call.reject("Ошибка локальной fashion-модели: "+e.getMessage(),e);}
-        finally{if(outputs!=null)outputs.close();if(tensor!=null)tensor.close();if(inputBitmap!=null&&inputBitmap!=source)inputBitmap.recycle();if(source!=null&&!source.isRecycled())source.recycle();}
+        finally{if(outputs!=null)outputs.close();if(tensor!=null)tensor.close();if(inputBitmap!=null)inputBitmap.recycle();if(resized!=null)resized.recycle();if(source!=null&&!source.isRecycled())source.recycle();}
     }
 
-    // YOLO26 end-to-end segmentation export: [x1,y1,x2,y2,score,classId,32 mask coefficients].
+    // Detection coordinates are in letterboxed model space. Masks are exported in original photo coordinates.
     private void decodeDetectionOutput(Object raw,long[] shape,Object protoRaw,long[] protoShape,
-            int inputW,int inputH,int sourceW,int sourceH,JSArray result) throws Exception {
+            int inputW,int inputH,int sourceW,int sourceH,float scale,int padX,int padY,JSArray result) throws Exception {
         if(raw==null||shape==null||shape.length!=3||shape[2]<7)return;
         float[] values=new float[flattenSize(raw)];flatten(raw,values,new int[]{0});
         int count=(int)shape[1],channels=(int)shape[2];
@@ -101,7 +114,8 @@ public class WardrobeVisionPlugin extends Plugin {
             Detection d=new Detection();d.classId=classId;d.score=score;
             d.nx1=clamp(values[base]/inputW,0,1);d.ny1=clamp(values[base+1]/inputH,0,1);
             d.nx2=clamp(values[base+2]/inputW,0,1);d.ny2=clamp(values[base+3]/inputH,0,1);
-            d.x1=d.nx1*sourceW;d.y1=d.ny1*sourceH;d.x2=d.nx2*sourceW;d.y2=d.ny2*sourceH;
+            d.x1=clamp((values[base]-padX)/scale,0,sourceW);d.y1=clamp((values[base+1]-padY)/scale,0,sourceH);
+            d.x2=clamp((values[base+2]-padX)/scale,0,sourceW);d.y2=clamp((values[base+3]-padY)/scale,0,sourceH);
             if(d.x2<=d.x1||d.y2<=d.y1)continue;
             if(prototypes!=null&&channels>=6+maskChannels){
                 d.coefficients=new float[maskChannels];
@@ -116,29 +130,31 @@ public class WardrobeVisionPlugin extends Plugin {
             item.put("text",CLASSES[d.classId]);item.put("classId",d.classId);item.put("confidence",d.score);
             JSArray box=new JSArray();box.put(d.x1);box.put(d.y1);box.put(d.x2);box.put(d.y2);item.put("box",box);
             if(prototypes!=null&&d.coefficients!=null){
-                String mask=makeMaskPngBase64(d,prototypes,maskChannels,maskH,maskW);
-                if(mask!=null){item.put("maskPngBase64",mask);item.put("maskWidth",maskW);item.put("maskHeight",maskH);}
+                String mask=makeMaskPngBase64(d,prototypes,maskChannels,maskH,maskW,inputW,inputH,sourceW,sourceH,scale,padX,padY);
+                if(mask!=null){item.put("maskPngBase64",mask);item.put("maskWidth",sourceW);item.put("maskHeight",sourceH);}
             }
             result.put(item);
         }
     }
 
-    private String makeMaskPngBase64(Detection d,float[] proto,int channels,int height,int width){
+    private String makeMaskPngBase64(Detection d,float[] proto,int channels,int height,int width,
+            int inputW,int inputH,int sourceW,int sourceH,float scale,int padX,int padY){
         Bitmap bitmap=null;
         try{
-            int[] pixels=new int[width*height];
-            int x1=Math.max(0,(int)Math.floor(d.nx1*width));
-            int y1=Math.max(0,(int)Math.floor(d.ny1*height));
-            int x2=Math.min(width,(int)Math.ceil(d.nx2*width));
-            int y2=Math.min(height,(int)Math.ceil(d.ny2*height));
-            for(int y=y1;y<y2;y++)for(int x=x1;x<x2;x++){
-                int p=y*width+x;float logit=0;
+            int[] pixels=new int[sourceW*sourceH];
+            int minX=Math.max(0,(int)Math.floor(d.x1)),minY=Math.max(0,(int)Math.floor(d.y1));
+            int maxX=Math.min(sourceW,(int)Math.ceil(d.x2)),maxY=Math.min(sourceH,(int)Math.ceil(d.y2));
+            for(int y=minY;y<maxY;y++)for(int x=minX;x<maxX;x++){
+                float modelX=x*scale+padX,modelY=y*scale+padY;
+                int mx=Math.max(0,Math.min(width-1,Math.round(modelX/inputW*(width-1))));
+                int my=Math.max(0,Math.min(height-1,Math.round(modelY/inputH*(height-1))));
+                int p=my*width+mx;float logit=0;
                 for(int k=0;k<channels;k++)logit+=d.coefficients[k]*proto[k*height*width+p];
                 float probability=(float)(1.0/(1.0+Math.exp(-Math.max(-30,Math.min(30,logit)))));
-                if(probability>=0.5f)pixels[p]=Color.WHITE;
+                if(probability>=0.5f)pixels[y*sourceW+x]=Color.WHITE;
             }
-            bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
-            bitmap.setPixels(pixels,0,width,0,0,width,height);
+            bitmap=Bitmap.createBitmap(sourceW,sourceH,Bitmap.Config.ARGB_8888);
+            bitmap.setPixels(pixels,0,sourceW,0,0,sourceW,sourceH);
             ByteArrayOutputStream stream=new ByteArrayOutputStream();
             if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,stream))return null;
             return Base64.encodeToString(stream.toByteArray(),Base64.NO_WRAP);
