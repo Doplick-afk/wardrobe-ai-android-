@@ -119,9 +119,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install ONNX runtime and dataset reader
-        run: python -m pip install --disable-pip-version-check numpy pillow onnxruntime datasets
+        run: python -m pip install --disable-pip-version-check numpy pillow onnxruntime gdown
+      - name: Download official VITON-HD research test dataset
+        run: gdown --fuzzy "https://drive.google.com/file/d/1tLx8LRp-sxDp0EcYmYoV_vXdSc-jJ79w/view" -O /tmp/viton-hd.zip
       - name: Run VTON model on real VITON-HD catalog photos
-        run: python training/test_vton_real_photos.py --model android-src/assets/vton/wardrobe-tryon-v3.onnx --samples 8 --out real-photo-vton-results
+        run: python training/test_vton_real_photos.py --model android-src/assets/vton/wardrobe-tryon-v3.onnx --archive /tmp/viton-hd.zip --samples 8 --out real-photo-vton-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
