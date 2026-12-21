@@ -41,7 +41,7 @@ if download_call in source:
 elif "allow_patterns=[" in source and "[Leffa] Checkpoint download starting" not in source:
     # Upgrade the previously patched download call in an existing Colab checkout.
     a = source.find("snapshot_download(")
-    b = source.find("\\n)", a)
+    b = source.find("\n)", a)
     if a < 0 or b < 0:
         raise SystemExit("Cannot locate existing restricted snapshot_download block.")
     b += 2
