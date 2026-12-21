@@ -14,9 +14,22 @@ import onnxruntime as ort
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 def find_member(names, folder, filename):
-    suffix=f"test/{folder}/{filename}"
-    hits=[n for n in names if n.endswith(suffix)]
-    return sorted(hits)[0] if hits else None
+    # Dataset mirrors vary in root directory and parsing suffix conventions.
+    target=filename.lower()
+    candidates=[]
+    for n in names:
+        parts=n.replace("\\\\","/").lower().split("/")
+        if len(parts)>=3 and parts[-2]==folder.lower() and parts[-1]==target:
+            candidates.append(n)
+    if candidates: return sorted(candidates)[0]
+    # Some VITON-HD mirrors store parsing as <person>_parse.png.
+    if folder=="image-parse":
+        stem=Path(filename).stem.lower()
+        for n in names:
+            parts=n.replace("\\\\","/").lower().split("/")
+            if len(parts)>=3 and parts[-2]==folder.lower() and Path(parts[-1]).stem in (stem,stem+"_parse",stem.replace("_0","_0_parse")):
+                candidates.append(n)
+    return sorted(candidates)[0] if candidates else None
 
 def read(zf,name,mode):
     if not name: raise RuntimeError("Missing VITON-HD file: "+str(name))
@@ -44,12 +57,21 @@ def main():
         pair_file=next((n for n in all_names if n.endswith("test_pairs.txt")),None)
         if not pair_file: raise RuntimeError("Official test_pairs.txt missing. Archive roots: "+str(sorted(set(n.split('/')[0] for n in all_names))[:20]))
         pairs=[line.strip().split()[:2] for line in zf.read(pair_file).decode("utf-8").splitlines() if len(line.strip().split())>=2]
+        print("Archive roots:",sorted(set(n.split("/")[0] for n in all_names))[:30])
+        print("Pair examples:",pairs[:5])
+        for folder in ("image","cloth","image-parse"):
+            found=[n for n in all_names if f"/{folder}/" in n.replace("\\\\","/")]
+            print("Folder",folder,"count",len(found),"examples",found[:3])
         results=[]
+        missing={"person":0,"cloth":0,"parse":0,"mask":0}
         for person_file,cloth_file in pairs:
             stem=person_file.rsplit(".",1)[0]+".png"
             image_path=find_member(all_names,"image",person_file)
             cloth_path=find_member(all_names,"cloth",cloth_file)
             parse_path=find_member(all_names,"image-parse",stem)
+            if not image_path: missing["person"]+=1
+            if not cloth_path: missing["cloth"]+=1
+            if not parse_path: missing["parse"]+=1
             if not all((image_path,cloth_path,parse_path)): continue
             original=fit(read(zf,image_path,"RGB"),size)
             garment=fit(read(zf,cloth_path,"RGB"),size)
@@ -57,7 +79,9 @@ def main():
             # VITON-HD label IDs 5,6,7 denote upper-body clothing classes.
             mask_arr=np.isin(parse,[5,6,7]).astype(np.float32)
             coverage=float(mask_arr.mean())
-            if not .02<=coverage<=.65: continue
+            if not .02<=coverage<=.65:
+                missing["mask"]+=1
+                continue
             mask_img=Image.fromarray(np.uint8(mask_arr*255),"L")
             blurred=original.filter(ImageFilter.GaussianBlur(19))
             person=Image.composite(blurred,original,mask_img)
@@ -75,7 +99,7 @@ def main():
             results.append({"person":person_file,"garment":cloth_file,"mask_coverage":coverage,"output_min":float(pred.min()),"output_max":float(pred.max())})
             if len(results)>=a.samples: break
     if len(results)<3:
-        raise RuntimeError(f"Only {len(results)} valid real-photo pairs processed. Check archive paths, parsing labels and mask coverage.")
+        raise RuntimeError(f"Only {len(results)} valid real-photo pairs processed. Rejections: {missing}. Inspect archive diagnostics above.")
     report={"dataset":"Official VITON-HD test split; real fashion-catalog photographs","license":"CC BY-NC 4.0; non-commercial research only","model":a.model,"input_size":size,"samples":len(results),"results":results}
     (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2));print("Visual evidence saved to",out)
