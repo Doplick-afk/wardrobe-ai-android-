@@ -7,6 +7,31 @@ if not path.is_file():
     raise SystemExit(f"Leffa app.py not found: {path}")
 source = path.read_text(encoding="utf-8")
 
+# Accept JPG/WebP uploads even when optional garment preprocessing is enabled.
+# The upstream helper currently insists on a .png filename although Pillow
+# can decode the other formats. Convert to a temporary RGBA PNG transparently.
+old_png_guard = '''            if isinstance(ref_image_path, str) and ref_image_path.lower().endswith('.png'):
+                # preprocess_garment_image returns a 768x1024 image.
+                ref_image = preprocess_garment_image(ref_image_path)
+            else:
+                raise ValueError("Reference garment image must be a PNG file when preprocessing is enabled.")'''
+new_png_guard = '''            import tempfile
+            from pathlib import Path
+            if not ref_image_path:
+                raise ValueError("Please upload a garment image first.")
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+                garment_png = Path(tmp.name)
+            try:
+                Image.open(ref_image_path).convert("RGBA").save(garment_png, format="PNG")
+                # preprocess_garment_image returns a 768x1024 image.
+                ref_image = preprocess_garment_image(str(garment_png))
+            finally:
+                garment_png.unlink(missing_ok=True)'''
+if old_png_guard in source:
+    source = source.replace(old_png_guard, new_png_guard, 1)
+elif "garment_png = Path(tmp.name)" not in source:
+    raise SystemExit("Cannot locate garment PNG validation block; app.py left unchanged.")
+
 # Delete unused checkpoints left by earlier full-repository downloads.
 import shutil
 ckpts = path.parent / 'ckpts'
