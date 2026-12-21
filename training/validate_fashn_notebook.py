@@ -17,6 +17,7 @@ for index, cell in enumerate(code_cells):
 all_source = "\n".join("".join(cell.get("source", [])) for cell in cells)
 for required in (
     "patch_fashn_parser_free.py",
+    "This parser-free build only supports segmentation_free=True and garment_photo_type=flat-lay.",
     "scripts/download_weights.py",
     "from fashn_vton import TryOnPipeline",
     "garment_photo_type='flat-lay'",
