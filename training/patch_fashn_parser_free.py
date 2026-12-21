@@ -5,9 +5,10 @@ This patch is intentionally narrow: it only supports segmentation_free=True and
 garment_photo_type='flat-lay'. Other modes fail closed instead of silently
 running with incomplete segmentation.
 """
+import os
 from pathlib import Path
 
-root = Path("/content/fashn-vton-1.5")
+root = Path(os.environ.get("FASHN_VTON_ROOT", "/content/fashn-vton-1.5"))
 pipeline_path = root / "src/fashn_vton/pipeline.py"
 agnostic_path = root / "src/fashn_vton/preprocessing/agnostic.py"
 pyproject_path = root / "pyproject.toml"
