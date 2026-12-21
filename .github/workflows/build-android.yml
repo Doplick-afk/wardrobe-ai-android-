@@ -82,9 +82,9 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
-            adb shell monkey -p com.wardrobeai.app 1
-            sleep 12
-            APP_PID="$(adb shell pidof com.wardrobeai.app | tr -d '\r')"; if [ -z "$APP_PID" ]; then echo "Android app process did not start." >&2; adb logcat -d -t 300; exit 1; fi; echo "Android app process is alive in emulator (PID: $APP_PID)."
+            adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.wardrobeai.app
+            sleep 20
+            APP_PID="$(adb shell pidof com.wardrobeai.app | tr -d '\r')"; if [ -z "$APP_PID" ]; then echo "Android app process did not start." >&2; adb shell dumpsys activity activities | tail -100; adb logcat -d -t 500; exit 1; fi; echo "Android app process is alive in emulator (PID: $APP_PID)."
             if adb logcat -d | grep -E 'FATAL EXCEPTION|Process: com\.wardrobeai\.app'; then echo "Android app crashed during emulator launch." >&2; exit 1; fi
             echo "Android emulator launch smoke-test passed."
       - uses: actions/upload-artifact@v4
