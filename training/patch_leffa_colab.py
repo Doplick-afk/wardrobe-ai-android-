@@ -56,7 +56,7 @@ marker = "        self.vt_inference_hd = LeffaInference(model=vt_model_hd)"
 if marker not in source:
     raise SystemExit("VITON-HD initialization marker not found; app.py left unchanged.")
 if "[Leffa] VITON-HD pipeline loaded." not in source:
-    source = source.replace(marker, marker + '\\n        print("[Leffa] VITON-HD pipeline loaded.", flush=True)', 1)
+    source = source.replace(marker, marker + '\n        print("[Leffa] VITON-HD pipeline loaded.", flush=True)', 1)
 
 # Do not offer the removed DressCode model in the UI.
 source = source.replace(
