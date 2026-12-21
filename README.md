@@ -51,3 +51,8 @@ The failed from-scratch v3 model is retained for reference but is no longer the 
 - `docs/FASHN_VTON_15_EVALUATION.md`
 
 This is a research evaluation only. FASHN's core VTON code/weights declare Apache-2.0, but its human-parser dependency has separate NVIDIA license terms. No Android integration or visual quality is claimed until real-photo tests pass.
+
+
+### Parser-free FASHN flat-lay experiment
+
+The FASHN Colab test now patches out the upstream human parser for the supported wardrobe use case (`segmentation_free=True` + `garment_photo_type='flat-lay'`). It removes the parser dependency and parser-weight download rather than silently relying on the restricted NVIDIA SegFormer-derived parser. Model-worn garment photos are intentionally unsupported in this route. See `training/patch_fashn_parser_free.py` and `docs/FASHN_VTON_15_EVALUATION.md`. This is still a GPU research test, not a verified Android implementation.
