@@ -208,23 +208,24 @@ public class WardrobeTryOnPlugin extends Plugin {
 
 
     // On-device face detection removes the complete head/face region from the editable clothing mask.
-    private Bitmap protectFaceRegion(Bitmap person,Bitmap sourceMask) throws Exception {
+    // Face detection is a best-effort safety layer. If ML Kit is unavailable or
+    // fails on a device, keep a conservative upper-head exclusion instead of aborting try-on.
+    private Bitmap protectFaceRegion(Bitmap person,Bitmap sourceMask) {
         Bitmap safe=Bitmap.createBitmap(sourceMask);
-        FaceDetectorOptions options=new FaceDetectorOptions.Builder()
-            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
-            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
-            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
-            .build();
-        FaceDetector detector=FaceDetection.getClient(options);
-        List<Face> faces;
-        try { faces=Tasks.await(detector.process(InputImage.fromBitmap(person,0))); }
-        finally { detector.close(); }
         int width=safe.getWidth(),height=safe.getHeight();
-        int[] pixels=new int[width*height];safe.getPixels(pixels,0,width,0,0,width,height);
-        if(faces.isEmpty()){
-            int protectedBottom=(int)(height*0.16f);
-            for(int y=0;y<protectedBottom;y++)for(int x=0;x<width;x++)pixels[y*width+x]=Color.BLACK;
-        } else {
+        int[] pixels=new int[width*height];
+        safe.getPixels(pixels,0,width,0,0,width,height);
+        int fallbackBottom=Math.max(1,(int)(height*0.19f));
+        for(int y=0;y<fallbackBottom;y++)for(int x=0;x<width;x++)pixels[y*width+x]=Color.BLACK;
+        FaceDetector detector=null;
+        try {
+            FaceDetectorOptions options=new FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+                .build();
+            detector=FaceDetection.getClient(options);
+            List<Face> faces=Tasks.await(detector.process(InputImage.fromBitmap(person,0)));
             for(Face face:faces){
                 Rect b=face.getBoundingBox();
                 int padX=Math.max(8,(int)(b.width()*0.32f));
@@ -233,6 +234,12 @@ public class WardrobeTryOnPlugin extends Plugin {
                 int left=Math.max(0,b.left-padX),right=Math.min(width,b.right+padX);
                 int top=Math.max(0,b.top-padTop),bottom=Math.min(height,b.bottom+padBottom);
                 for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)pixels[y*width+x]=Color.BLACK;
+            }
+        } catch(Exception error) {
+            android.util.Log.w("WardrobeTryOn","Face detector unavailable; using conservative head protection",error);
+        } finally {
+            if(detector!=null)try{detector.close();}catch(Exception closeError){
+                android.util.Log.w("WardrobeTryOn","Face detector close failed",closeError);
             }
         }
         safe.setPixels(pixels,0,width,0,0,width,height);
