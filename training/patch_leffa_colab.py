@@ -48,9 +48,12 @@ new = '''        import torch
         print("[Leffa] Building VITON-HD pipeline only...", flush=True)
         vt_model_hd = LeffaModel(
 '''
-if source.count(old) != 1:
-    raise SystemExit("Expected preprocessor/model initialization block exactly once; refusing unsafe patch.")
-source = source.replace(old, new)
+if "[Leffa] Initializing preprocessors on CPU" in source:
+    print("Leffa app.py is already patched; leaving it unchanged.")
+elif source.count(old) == 1:
+    source = source.replace(old, new)
+else:
+    raise SystemExit("Could not identify the expected upstream initialization block; refusing unsafe patch.")
 source = source.replace(
     '        self.vt_inference_hd = LeffaInference(model=vt_model_hd)\n',
     '        self.vt_inference_hd = LeffaInference(model=vt_model_hd)\n        print("[Leffa] VITON-HD pipeline loaded.", flush=True)\n',
