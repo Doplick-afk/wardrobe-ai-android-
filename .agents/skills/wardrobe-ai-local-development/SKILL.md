@@ -59,3 +59,20 @@ Do not ask the user to test a placeholder, a build that cannot launch, or a try-
 ## Communication
 
 Be concise, factual, and action-oriented. State what was actually changed and tested, what failed, and the next concrete blocker. Avoid repeated progress narration and avoid making the user perform routine engineering work.
+
+## Parallel research while builds and tests run
+
+- Never spend build, emulator, training, or test wait time idle. While a CI job is running, independently investigate a different useful part of the project: alternative VTON architectures, mobile runtimes, quantization/distillation, preprocessing, data rights, model/checkpoint provenance, and deployment constraints.
+- Prefer evidence from primary sources (official repositories, model cards, papers, license files, benchmark methodology). Verify the actual model/checkpoint and every required pipeline dependency separately; do not infer commercial rights from the main repository license alone.
+- For every candidate, record: model/checkpoint license, dataset and dependency licenses, parameter/weight size, actual tested device and runtime, memory, latency, output resolution, supported garment categories, and known visual limitations. Clearly distinguish paper claims, third-party reports, desktop GPU results, emulator results, and physical-phone measurements.
+- Reject or clearly quarantine non-commercial / unclear-license candidates for a commercial product unless separate written permission is obtained. A small checkpoint or high FPS on a desktop GPU is not proof of Android suitability.
+- Keep a concise research log and update this skill or project quality documentation with actionable conclusions and the next experiment. Do not start redundant training or repeat failed setup attempts without a new technical reason.
+- Protect active validation: avoid pushing commits to a branch that has a running workflow with cancel-in-progress concurrency. Stage documentation changes on a separate branch or wait until the active build/emulator run completes, then integrate them.
+- Continue to be accurate about what is running and what has passed. A successful APK build is not equivalent to a successful emulator launch, real-device test, or acceptable virtual try-on quality.
+
+## Research findings added 2026-12-22
+
+- Mobile-VTON (CVPR 2026) reports fully offline inference on a Xiaomi 17 Pro Max / Snapdragon 8 Gen 5 in airplane mode, around 80 seconds for a 1024x768 result with INT8 on the NPU. Its code/checkpoints are CC BY-NC-SA 4.0, so it is a research reference, not cleared for commercial integration without separate permission.
+- DM-VTON reports 37 MB and 40 FPS on an NVIDIA Tesla T4, not on a phone. The inspected repository LICENSE is CC BY-NC-SA 4.0; do not treat its server-GPU benchmark as Android performance or use it commercially without permission.
+- FASHN VTON 1.5 main generator is Apache-2.0 and approximately 972M parameters / 2 GB weights, but the published pipeline unconditionally loads FashnHumanParser. That parser inherits NVIDIA's SegFormer license, which restricts the work and derivatives to non-commercial research/evaluation. A commercial path therefore needs a separately licensed replacement parser or written permission; the main generator's Apache license alone is insufficient. The Python/PyTorch pipeline is not an Android deployment by itself.
+- The current in-repo VTON v3 real-photo outputs were visibly blurred colored torso blocks; do not continue spending epochs on that untrained prototype without fixing model initialization/training data/architecture and proving perceptual quality.
