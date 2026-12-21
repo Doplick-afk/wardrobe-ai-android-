@@ -93,6 +93,14 @@ if dependency not in pyproject:
     raise RuntimeError("Human-parser dependency line not found in pyproject.toml")
 pyproject_path.write_text(pyproject.replace(dependency, "", 1), encoding="utf-8")
 
+# The upstream downloader otherwise imports and downloads the restricted parser.
+downloader_path = root / "scripts/download_weights.py"
+downloader = downloader_path.read_text(encoding="utf-8")
+call = "    download_human_parser()\n"
+if call not in downloader:
+    raise RuntimeError("Human-parser download call not found in downloader")
+downloader_path.write_text(downloader.replace(call, "    print(\"Skipping restricted human parser: parser-free flat-lay mode is active.\")\n", 1), encoding="utf-8")
+
 # Fail closed: no remaining import of the restricted parser in runtime source.
 for path in (pipeline_path, agnostic_path, pyproject_path):
     if "fashn_human_parser" in path.read_text(encoding="utf-8"):
