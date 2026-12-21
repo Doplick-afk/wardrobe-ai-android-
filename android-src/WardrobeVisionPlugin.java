@@ -142,8 +142,11 @@ public class WardrobeVisionPlugin extends Plugin {
         Bitmap bitmap=null;
         try{
             int[] pixels=new int[sourceW*sourceH];
-            int minX=Math.max(0,(int)Math.floor(d.x1)),minY=Math.max(0,(int)Math.floor(d.y1));
-            int maxX=Math.min(sourceW,(int)Math.ceil(d.x2)),maxY=Math.min(sourceH,(int)Math.ceil(d.y2));
+            // Detection boxes can be tighter than the true garment silhouette (especially sleeves).
+            // Expand the ROI before decoding the instance mask so narrow garment parts are not clipped.
+            float padX=Math.max(4f,(d.x2-d.x1)*0.14f),padY=Math.max(4f,(d.y2-d.y1)*0.14f);
+            int minX=Math.max(0,(int)Math.floor(d.x1-padX)),minY=Math.max(0,(int)Math.floor(d.y1-padY));
+            int maxX=Math.min(sourceW,(int)Math.ceil(d.x2+padX)),maxY=Math.min(sourceH,(int)Math.ceil(d.y2+padY));
             for(int y=minY;y<maxY;y++)for(int x=minX;x<maxX;x++){
                 float modelX=x*scale+padX,modelY=y*scale+padY;
                 int mx=Math.max(0,Math.min(width-1,Math.round(modelX/inputW*(width-1))));
