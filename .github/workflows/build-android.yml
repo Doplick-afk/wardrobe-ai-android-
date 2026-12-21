@@ -84,12 +84,9 @@ jobs:
             adb logcat -c
             adb shell monkey -p com.wardrobeai.app 1
             sleep 12
-            adb shell pidof com.wardrobeai.app
-            if adb logcat -d | grep -E "FATAL EXCEPTION|Process: com\\.wardrobeai\\.app"; then
-              echo "Android app crashed during emulator launch." >&2
-              exit 1
-            fi
-            echo "APK installed and launched successfully in Android emulator."
+            APP_PID="$(adb shell pidof com.wardrobeai.app | tr -d '\r')"; test -n "$APP_PID" || { echo "Android app process did not start." >&2; exit 1; }
+            if adb logcat -d | grep -E 'FATAL EXCEPTION|Process: com\.wardrobeai\.app'; then echo "Android app crashed during emulator launch." >&2; exit 1; fi
+            echo "APK installed and launched successfully in Android emulator (PID: $APP_PID)."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
