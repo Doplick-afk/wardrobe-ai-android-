@@ -19,6 +19,30 @@ for name in ('stable-diffusion-xl-1.0-inpainting-0.1', 'schp'):
     if target.is_dir():
         shutil.rmtree(target)
 
+# Instrument import-time startup: the previous run died before any existing
+# stage message, which means Python may be killed while importing dependencies.
+# AutoMasker is unused in the VITON-HD-only path and pulls extra dependencies.
+source = source.replace(
+    "from leffa_utils.garment_agnostic_mask_predictor import AutoMasker\\n",
+    "",
+)
+import_markers = [
+    ("import numpy as np", "[Leffa stage] importing numpy"),
+    ("from PIL import Image", "[Leffa stage] importing Pillow"),
+    ("from huggingface_hub import snapshot_download", "[Leffa stage] importing Hugging Face Hub"),
+    ("from leffa.transform import LeffaTransform", "[Leffa stage] importing Leffa transform"),
+    ("from leffa.model import LeffaModel", "[Leffa stage] importing Leffa model"),
+    ("from leffa.inference import LeffaInference", "[Leffa stage] importing Leffa inference"),
+    ("from leffa_utils.densepose_predictor import DensePosePredictor", "[Leffa stage] importing DensePose"),
+    ("from leffa_utils.utils import resize_and_center", "[Leffa stage] importing Leffa utilities"),
+    ("from preprocess.humanparsing.run_parsing import Parsing", "[Leffa stage] importing human parsing"),
+    ("from preprocess.openpose.run_openpose import OpenPose", "[Leffa stage] importing OpenPose"),
+    ("import gradio as gr", "[Leffa stage] importing Gradio"),
+]
+for statement, message in import_markers:
+    if statement in source and message not in source:
+        source = source.replace(statement, f'print("{message}", flush=True)\\n{statement}', 1)
+
 # The upstream app downloads the entire 36.8 GB repository by default,
 # including two unused multi-GB checkpoints. Restrict it to VITON-HD assets.
 download_call = 'snapshot_download(repo_id="franciszzj/Leffa", local_dir="./ckpts")'
