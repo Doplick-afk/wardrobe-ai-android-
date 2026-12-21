@@ -1,0 +1,24 @@
+name: Validate FASHN VTON experiment
+on:
+  push:
+    branches:
+      - experiment/fashn-vton-1-5-colab
+    paths:
+      - "training/WARDROBE_AI_FASHN_VTON_15_TEST.ipynb"
+      - "training/validate_fashn_notebook.py"
+      - ".github/workflows/validate-fashn-notebook.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notebook-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experiment/fashn-vton-1-5-colab
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate notebook JSON and Python cells
+        run: python training/validate_fashn_notebook.py
