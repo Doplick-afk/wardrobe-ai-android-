@@ -88,8 +88,8 @@ public class WardrobeTryOnPlugin extends Plugin {
     }
 
     private void runTryOn(PluginCall call, String personData, String garmentData, String maskData) {
-        Bitmap personRaw=null, garmentRaw=null, maskRaw=null, person=null, garment=null, mask=null;
-        Bitmap personFit=null, garmentFit=null, maskFit=null, blurred=null, resultSquare=null, crop=null, generated=null, outputBitmap=null;
+        Bitmap personRaw=null, garmentRaw=null, maskRaw=null, person=null, garment=null, personMask=null, garmentMask=null;
+        Bitmap personFit=null, garmentFit=null, personMaskFit=null, garmentMaskFit=null, blurred=null, resultSquare=null, crop=null, generated=null, outputBitmap=null;
         OnnxTensor personTensor=null, garmentTensor=null, maskTensor=null;
         OrtSession.Result outputs=null;
         String stage="decode-input-images";
@@ -98,21 +98,33 @@ public class WardrobeTryOnPlugin extends Plugin {
             if(personRaw==null||garmentRaw==null||maskRaw==null)throw new IllegalArgumentException("Не удалось прочитать одно из изображений.");
             stage="resize-person-and-garment";
             person=limitSize(personRaw,MAX_OUTPUT_SIDE);
-            garment=limitSize(garmentRaw,1200);
-            mask=Bitmap.createScaledBitmap(maskRaw,person.getWidth(),person.getHeight(),true);
+            personMask=Bitmap.createScaledBitmap(maskRaw,person.getWidth(),person.getHeight(),true);
             stage="protect-face-region";
-            Bitmap faceSafeMask=protectFaceRegion(person,mask);
-            recycle(mask);mask=faceSafeMask;
+            Bitmap faceSafeMask=protectFaceRegion(person,personMask);
+            recycle(personMask);personMask=faceSafeMask;
+
+            // The garment photo must be a true transparent segmentation cutout. Crop its
+            // transparent margins so the complete garment, not a random sleeve/empty frame,
+            // fills the model input. The garment mask is distinct from the person's mask.
+            Rect garmentBounds=alphaBounds(garmentRaw);
+            if(garmentBounds==null)throw new IllegalArgumentException("Фото вещи не содержит прозрачной маски. Повтори локальное распознавание вещи и сохрани выделенный контур.");
+            garment=Bitmap.createBitmap(garmentRaw,garmentBounds.left,garmentBounds.top,garmentBounds.width(),garmentBounds.height());
+            garmentMask=alphaMask(garment);
+            garment=limitSize(garment,1200);
+            garmentMask=Bitmap.createScaledBitmap(garmentMask,garment.getWidth(),garment.getHeight(),true);
 
             stage="prepare-model-inputs";
             Fit pFit=fitSquare(person,Color.rgb(114,114,114));
             Fit gFit=fitSquare(garment,Color.rgb(245,245,245));
-            Fit mFit=fitSquare(mask,Color.BLACK);
-            personFit=pFit.bitmap;garmentFit=gFit.bitmap;maskFit=mFit.bitmap;
+            Fit pmFit=fitSquare(personMask,Color.BLACK);
+            Fit gmFit=fitSquare(garmentMask,Color.BLACK);
+            personFit=pFit.bitmap;garmentFit=gFit.bitmap;personMaskFit=pmFit.bitmap;garmentMaskFit=gmFit.bitmap;
 
-            float[] maskValues=new float[SIZE*SIZE];
-            int[] maskPixels=new int[SIZE*SIZE];maskFit.getPixels(maskPixels,0,SIZE,0,0,SIZE,SIZE);
-            for(int i=0;i<maskPixels.length;i++)maskValues[i]=Color.red(maskPixels[i])/255f;
+            float[] maskValues=new float[SIZE*SIZE],personMaskValues=new float[SIZE*SIZE];
+            int[] maskPixels=new int[SIZE*SIZE],personMaskPixels=new int[SIZE*SIZE];
+            garmentMaskFit.getPixels(maskPixels,0,SIZE,0,0,SIZE,SIZE);
+            personMaskFit.getPixels(personMaskPixels,0,SIZE,0,0,SIZE,SIZE);
+            for(int i=0;i<maskPixels.length;i++){maskValues[i]=Color.red(maskPixels[i])/255f;personMaskValues[i]=Color.red(personMaskPixels[i])/255f;}
 
             blurred=boxBlur(personFit,8);
             int[] originalPixels=new int[SIZE*SIZE],blurPixels=new int[SIZE*SIZE],garmentPixels=new int[SIZE*SIZE];
@@ -121,7 +133,7 @@ public class WardrobeTryOnPlugin extends Plugin {
             garmentFit.getPixels(garmentPixels,0,SIZE,0,0,SIZE,SIZE);
             float[] personValues=new float[3*SIZE*SIZE],garmentValues=new float[3*SIZE*SIZE];
             for(int i=0;i<SIZE*SIZE;i++){
-                int pc=maskValues[i]>0.5f?blurPixels[i]:originalPixels[i];
+                int pc=personMaskValues[i]>0.5f?blurPixels[i]:originalPixels[i];
                 int gc=garmentPixels[i],ga=Color.alpha(gc);
                 int gr=(Color.red(gc)*ga+245*(255-ga))/255;
                 int ggreen=(Color.green(gc)*ga+245*(255-ga))/255;
@@ -165,7 +177,7 @@ public class WardrobeTryOnPlugin extends Plugin {
             int[] basePixels=new int[count],generatedPixels=new int[count],fullMask=new int[count],finalPixels=new int[count];
             person.getPixels(basePixels,0,person.getWidth(),0,0,person.getWidth(),person.getHeight());
             generated.getPixels(generatedPixels,0,person.getWidth(),0,0,person.getWidth(),person.getHeight());
-            mask.getPixels(fullMask,0,person.getWidth(),0,0,person.getWidth(),person.getHeight());
+            personMask.getPixels(fullMask,0,person.getWidth(),0,0,person.getWidth(),person.getHeight());
             for(int i=0;i<count;i++){
                 float alpha=Color.red(fullMask[i])/255f;
                 int r=Math.round(Color.red(basePixels[i])*(1-alpha)+Color.red(generatedPixels[i])*alpha);
@@ -189,8 +201,8 @@ public class WardrobeTryOnPlugin extends Plugin {
         }finally{
             if(outputs!=null)outputs.close();
             if(personTensor!=null)personTensor.close();if(garmentTensor!=null)garmentTensor.close();if(maskTensor!=null)maskTensor.close();
-            recycle(personRaw);recycle(garmentRaw);recycle(maskRaw);recycle(person);recycle(garment);recycle(mask);
-            recycle(personFit);recycle(garmentFit);recycle(maskFit);recycle(blurred);recycle(resultSquare);recycle(crop);recycle(generated);recycle(outputBitmap);
+            recycle(personRaw);recycle(garmentRaw);recycle(maskRaw);recycle(person);recycle(garment);recycle(personMask);recycle(garmentMask);
+            recycle(personFit);recycle(garmentFit);recycle(personMaskFit);recycle(garmentMaskFit);recycle(blurred);recycle(resultSquare);recycle(crop);recycle(generated);recycle(outputBitmap);
         }
     }
 
@@ -225,6 +237,19 @@ public class WardrobeTryOnPlugin extends Plugin {
         }
         safe.setPixels(pixels,0,width,0,0,width,height);
         return safe;
+    }
+    private Rect alphaBounds(Bitmap source){
+        int w=source.getWidth(),h=source.getHeight();int[] px=new int[w*h];source.getPixels(px,0,w,0,0,w,h);
+        int left=w,top=h,right=-1,bottom=-1;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(Color.alpha(px[y*w+x])>24){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+        if(right<left||bottom<top)return null;
+        int pad=Math.max(2,Math.round(Math.max(right-left+1,bottom-top+1)*0.015f));
+        return new Rect(Math.max(0,left-pad),Math.max(0,top-pad),Math.min(w,right+pad+1),Math.min(h,bottom+pad+1));
+    }
+    private Bitmap alphaMask(Bitmap source){
+        int w=source.getWidth(),h=source.getHeight();int[] px=new int[w*h],out=new int[w*h];source.getPixels(px,0,w,0,0,w,h);
+        for(int i=0;i<px.length;i++){int a=Color.alpha(px[i]);out[i]=Color.rgb(a,a,a);}
+        Bitmap mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask.setPixels(out,0,w,0,0,w,h);return mask;
     }
     private Fit fitSquare(Bitmap source,int background){
         float scale=Math.min(SIZE/(float)source.getWidth(),SIZE/(float)source.getHeight());
