@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
-"""Patch official Leffa demo for a single VITON-HD pipeline and reduced T4 VRAM."""
+"""Idempotently reduce the official Leffa demo to its VITON-HD path."""
 from pathlib import Path
 
 path = Path("/content/Leffa/app.py")
 source = path.read_text(encoding="utf-8")
 
+# Replace the complete preprocessor setup. Accept either upstream or our own
+# patched form so rerunning this cell is safe.
 start = source.find("        self.mask_predictor = AutoMasker(")
 end_marker = "        self.openpose = OpenPose(\n            body_model_path=\"./ckpts/openpose/body_pose_model.pth\",\n        )"
 end = source.find(end_marker, start)
-if start < 0 or end < 0:
-    if "[Leffa] Initializing preprocessors on CPU" in source:
-        print("Leffa app.py is already patched; leaving it unchanged.")
-    else:
-        raise SystemExit("Could not locate official Leffa preprocessor initialization block.")
-else:
+if start >= 0 and end >= 0:
     end += len(end_marker)
-    replacement = '''        # Skip unused AutoMasker; keep only preprocessors needed for VITON-HD.
+    replacement = '''        # AutoMasker is unused by this VITON-HD inference path.
         import torch
-        print("[Leffa] Initializing DensePose/OpenPose/Parsing on CPU...", flush=True)
+        print("[Leffa] Initializing DensePose/OpenPose/Parsing...", flush=True)
         _cuda_available = torch.cuda.is_available
         torch.cuda.is_available = lambda: False
         try:
@@ -39,8 +36,10 @@ else:
             print("[Leffa] GPU free GiB:", round(torch.cuda.mem_get_info()[0] / 1024**3, 2), flush=True)
         print("[Leffa] Building VITON-HD pipeline only...", flush=True)'''
     source = source[:start] + replacement + source[end:]
+elif "[Leffa] Initializing DensePose/OpenPose/Parsing..." not in source:
+    raise SystemExit("Cannot identify either upstream or patched preprocessor block; app.py left unchanged.")
 
-# Remove DressCode and pose-transfer pipeline initialization; VITON-HD only.
+# Remove optional model weight loading; callbacks remain dormant unless clicked.
 for block_start, block_end in [
     ("        vt_model_dc = LeffaModel(", "        self.vt_inference_dc = LeffaInference(model=vt_model_dc)"),
     ("        pt_model = LeffaModel(", "        self.pt_inference = LeffaInference(model=pt_model)"),
@@ -49,15 +48,21 @@ for block_start, block_end in [
     if a >= 0:
         b = source.find(block_end, a)
         if b < 0:
-            raise SystemExit("Could not locate optional pipeline end marker.")
+            raise SystemExit("Cannot locate optional pipeline end marker; app.py left unchanged.")
         b += len(block_end)
         source = source[:a] + source[b:]
 
 marker = "        self.vt_inference_hd = LeffaInference(model=vt_model_hd)"
 if marker not in source:
-    raise SystemExit("VITON-HD initialization marker not found.")
+    raise SystemExit("VITON-HD initialization marker not found; app.py left unchanged.")
 if "[Leffa] VITON-HD pipeline loaded." not in source:
     source = source.replace(marker, marker + '\\n        print("[Leffa] VITON-HD pipeline loaded.", flush=True)', 1)
 
+# Do not offer the removed DressCode model in the UI.
+source = source.replace(
+    'choices=[("VITON-HD (Recommended)", "viton_hd"),\n                                     ("DressCode (Experimental)", "dress_code")],',
+    'choices=[("VITON-HD", "viton_hd")],',
+)
 path.write_text(source, encoding="utf-8")
-print("Patched app.py: skipped AutoMasker, CPU preprocessors, VITON-HD pipeline only.")
+compile(source, str(path), "exec")
+print("Leffa app.py patched and syntax-checked: VITON-HD only.")
