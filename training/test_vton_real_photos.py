@@ -1,40 +1,33 @@
 #!/usr/bin/env python3
-"""Run the shipped VTON ONNX model on real VITON-HD catalog photographs.
+"""Real-photo inference benchmark using the official VITON-HD test split.
 
-The official VITON-HD dataset is provided for non-commercial research only
-(CC BY-NC 4.0). This smoke benchmark selects real test people, agnostic images,
-masks and separate catalog garments from the official archive and saves visual
-evidence panels. Garments are intentionally unpaired; no false ground-truth
-quality score is reported for those new combinations.
+Uses actual person photographs, isolated catalog garments and semantic parsing
+labels from VITON-HD. The upper-clothing parsing labels define the replacement
+region; the person image is blurred in that region, matching this project's
+Glance VTON training preprocessing. VITON-HD is for non-commercial research.
 """
 from __future__ import annotations
 import argparse, io, json, zipfile
 from pathlib import Path
 import numpy as np
 import onnxruntime as ort
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-def member_for(names, rel, filename=None):
-    token="test/"+rel+"/"
-    hits=[n for n in names if token in n and not n.endswith("/")]
-    if filename is not None:
-        hits=[n for n in hits if n.rsplit("/",1)[-1]==filename]
+def find_member(names, folder, filename):
+    suffix=f"test/{folder}/{filename}"
+    hits=[n for n in names if n.endswith(suffix)]
     return sorted(hits)[0] if hits else None
 
-def load_member(zf, name, mode):
-    if not name: raise RuntimeError("Missing required directory/file in official VITON-HD archive")
+def read(zf,name,mode):
+    if not name: raise RuntimeError("Missing VITON-HD file: "+str(name))
     return Image.open(io.BytesIO(zf.read(name))).convert(mode)
 
-def tensor_image(im,size):
-    im=im.resize((size,size),Image.Resampling.BICUBIC)
-    a=np.asarray(im,dtype=np.float32)/127.5-1.0
-    return a.transpose(2,0,1)[None]
+def fit(im,size,method=Image.Resampling.BICUBIC):
+    return ImageOps.fit(im,(size,size),method=method)
 
-def tensor_mask(im,size):
-    im=im.resize((size,size),Image.Resampling.NEAREST)
-    a=np.asarray(im,dtype=np.uint8)
-    a=(a>=128).astype(np.float32)
-    return a[None,None]
+def image_tensor(im,size):
+    a=np.asarray(fit(im.convert("RGB"),size),dtype=np.float32)/127.5-1.0
+    return a.transpose(2,0,1)[None]
 
 def main():
     p=argparse.ArgumentParser()
@@ -43,42 +36,47 @@ def main():
     a=p.parse_args();out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
     sess=ort.InferenceSession(a.model,providers=["CPUExecutionProvider"])
     ins=sess.get_inputs()
-    if len(ins)!=3: raise RuntimeError(f"Expected 3 ONNX inputs, got {[x.name for x in ins]}")
-    sh=ins[0].shape;size=int(sh[-1]) if isinstance(sh[-1],int) else 256
+    if len(ins)!=3: raise RuntimeError(f"Expected 3 model inputs, got {[x.name for x in ins]}")
+    shape=ins[0].shape;size=int(shape[-1]) if isinstance(shape[-1],int) else 256
     names=[x.name for x in ins]
     with zipfile.ZipFile(a.archive) as zf:
         all_names=zf.namelist()
-        people=sorted(n for n in all_names if "test/image/" in n and not n.endswith("/"))
-        clothes=sorted(n for n in all_names if "test/cloth/" in n and not n.endswith("/"))
-        if not people or not clothes: raise RuntimeError("Could not find test/image and test/cloth in official VITON-HD archive")
-        valid=[]
-        for person_path in people:
-            filename=person_path.rsplit("/",1)[-1]
-            ag=member_for(all_names,"agnostic-v3.2",filename)
-            mask=member_for(all_names,"agnostic-mask",filename)
-            if ag and mask: valid.append((person_path,ag,mask))
-            if len(valid)>=a.samples: break
-        if len(valid)<3: raise RuntimeError(f"Only {len(valid)} usable person/mask pairs found in archive")
+        pair_file=next((n for n in all_names if n.endswith("test_pairs.txt")),None)
+        if not pair_file: raise RuntimeError("Official test_pairs.txt missing. Archive roots: "+str(sorted(set(n.split('/')[0] for n in all_names))[:20]))
+        pairs=[line.strip().split()[:2] for line in zf.read(pair_file).decode("utf-8").splitlines() if len(line.strip().split())>=2]
         results=[]
-        for idx,(person_path,ag_path,mask_path) in enumerate(valid):
-            garment_path=clothes[(idx*37)%len(clothes)]
-            person=ImageOps.fit(load_member(zf,ag_path,"RGB"),(size,size),method=Image.Resampling.BICUBIC)
-            garment=ImageOps.fit(load_member(zf,garment_path,"RGB"),(size,size),method=Image.Resampling.BICUBIC)
-            mask_img=ImageOps.fit(load_member(zf,mask_path,"L"),(size,size),method=Image.Resampling.NEAREST)
-            original=ImageOps.fit(load_member(zf,person_path,"RGB"),(size,size),method=Image.Resampling.BICUBIC)
-            mask=tensor_mask(mask_img,size);coverage=float(mask.mean())
-            if not .02<=coverage<=.85: raise RuntimeError(f"Suspicious garment-mask coverage {coverage:.3f} for {person_path}")
-            pred=sess.run(None,{names[0]:tensor_image(person,size),names[1]:tensor_image(garment,size),names[2]:mask})[0]
+        for person_file,cloth_file in pairs:
+            stem=person_file.rsplit(".",1)[0]+".png"
+            image_path=find_member(all_names,"image",person_file)
+            cloth_path=find_member(all_names,"cloth",cloth_file)
+            parse_path=find_member(all_names,"image-parse",stem)
+            if not all((image_path,cloth_path,parse_path)): continue
+            original=fit(read(zf,image_path,"RGB"),size)
+            garment=fit(read(zf,cloth_path,"RGB"),size)
+            parse=np.asarray(fit(read(zf,parse_path,"L"),size,Image.Resampling.NEAREST),dtype=np.uint8)
+            # VITON-HD label IDs 5,6,7 denote upper-body clothing classes.
+            mask_arr=np.isin(parse,[5,6,7]).astype(np.float32)
+            coverage=float(mask_arr.mean())
+            if not .02<=coverage<=.65: continue
+            mask_img=Image.fromarray(np.uint8(mask_arr*255),"L")
+            blurred=original.filter(ImageFilter.GaussianBlur(19))
+            person=Image.composite(blurred,original,mask_img)
+            mask=mask_arr[None,None]
+            pred=sess.run(None,{names[0]:image_tensor(person,size),names[1]:image_tensor(garment,size),names[2]:mask})[0]
             pred=np.asarray(pred,dtype=np.float32)
             if pred.ndim!=4 or pred.shape[0]!=1 or pred.shape[1]!=3: raise RuntimeError(f"Unexpected output shape {pred.shape}")
             if not np.isfinite(pred).all(): raise RuntimeError("Non-finite ONNX output")
             pred_img=Image.fromarray(np.uint8(np.clip((pred[0].transpose(1,2,0)+1)*127.5,0,255)))
             tile=Image.new("RGB",(size*4,size+30),"white");d=ImageDraw.Draw(tile)
-            for i,(im,label) in enumerate(zip((person,garment,pred_img,original),("Agnostic person","New garment","Prediction","Original photo"))):
+            for i,(im,label) in enumerate(zip((person,garment,pred_img,original),("Agnostic person","Garment","Prediction","Original photo"))):
                 tile.paste(im,(i*size,30));d.text((i*size+5,8),label,fill="black")
-            tile.save(out/f"case_{idx:02d}.jpg",quality=92);pred_img.save(out/f"prediction_{idx:02d}.png")
-            results.append({"person":person_path.rsplit("/",1)[-1],"garment":garment_path.rsplit("/",1)[-1],"mask_coverage":coverage,"output_min":float(pred.min()),"output_max":float(pred.max())})
-    report={"dataset":"Official VITON-HD test split (real fashion-catalog photographs)","license":"CC BY-NC 4.0; non-commercial research only","model":a.model,"input_size":size,"samples":len(results),"results":results}
+            tile.save(out/f"case_{len(results):02d}.jpg",quality=92)
+            pred_img.save(out/f"prediction_{len(results):02d}.png")
+            results.append({"person":person_file,"garment":cloth_file,"mask_coverage":coverage,"output_min":float(pred.min()),"output_max":float(pred.max())})
+            if len(results)>=a.samples: break
+    if len(results)<3:
+        raise RuntimeError(f"Only {len(results)} valid real-photo pairs processed. Check archive paths, parsing labels and mask coverage.")
+    report={"dataset":"Official VITON-HD test split; real fashion-catalog photographs","license":"CC BY-NC 4.0; non-commercial research only","model":a.model,"input_size":size,"samples":len(results),"results":results}
     (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2));print("Visual evidence saved to",out)
 if __name__=="__main__":main()
