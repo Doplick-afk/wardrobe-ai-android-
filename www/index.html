@@ -183,7 +183,7 @@ const personLabels=(await window.WardrobeVision.analyzeImage({imageBase64:person
 const personDetection=bestTryonDetection(personLabels,item.category);
 if(!personDetection)throw new Error('Не удалось найти на твоём фото область '+categoryName(item.category).toLowerCase()+'. Сделай фото при хорошем освещении, чтобы вещь была видна полностью.');
 const personMaskBase64=await tryonDetectionMask(personDetection,personUrl);
-let garmentBlob=await garmentPhotoGet(item.imageKey);if(!garmentBlob)throw new Error('У выбранной вещи нет сохранённого фото. Добавь фото этой вещи в гардероб.');
+if(!item.cutoutKey)throw new Error('Для этой вещи нет точной маски контура. Открой вещь, повтори локальное распознавание и сохрани выделенный контур.');let garmentBlob=await garmentPhotoGet(item.cutoutKey);if(!garmentBlob)throw new Error('Не удалось загрузить сохранённую маску вещи. Повтори локальное распознавание и сохрани вещь заново.');
 const garmentUrl=await blobToDataUrl(garmentBlob);
 $('#tryonResult').textContent='Запускаю нейросеть на телефоне. Это может занять несколько минут…';
 const result=await window.WardrobeTryOn.tryOn({personBase64,garmentBase64:garmentUrl.split(',')[1]||'',maskBase64:personMaskBase64});
