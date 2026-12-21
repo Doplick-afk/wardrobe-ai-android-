@@ -43,6 +43,44 @@ for statement, message in import_markers:
     if statement in source and message not in source:
         source = source.replace(statement, f'print("{message}", flush=True)\n{statement}', 1)
 
+# Reduce the model-loading peak: upstream constructs both UNets and the VAE
+# in FP32, then loads a multi-GB checkpoint into them before casting to FP16.
+# Cast the initialized modules first and memory-map the checkpoint so tensors
+# are streamed from disk instead of eagerly duplicated in host RAM.
+model_path = path.parent / "leffa" / "model.py"
+model_source = model_path.read_text(encoding="utf-8")
+old_load = '''        if pretrained_model != "" and pretrained_model is not None:
+            self.load_state_dict(torch.load(
+                pretrained_model, map_location="cpu"))
+            logger.info(
+                "Load pretrained model from {}".format(pretrained_model))'''
+new_load = '''        if pretrained_model != "" and pretrained_model is not None:
+            print("[Leffa] Converting initialized model to FP16 before checkpoint load...", flush=True)
+            self.half()
+            print("[Leffa] Memory-mapped checkpoint load starting...", flush=True)
+            try:
+                checkpoint = torch.load(
+                    pretrained_model,
+                    map_location="cpu",
+                    mmap=True,
+                    weights_only=True,
+                )
+            except TypeError:
+                # Compatibility fallback for older PyTorch versions.
+                checkpoint = torch.load(pretrained_model, map_location="cpu")
+            self.load_state_dict(checkpoint)
+            del checkpoint
+            logger.info(
+                "Load pretrained model from {}".format(pretrained_model))
+            print("[Leffa] Checkpoint loaded into FP16 model.", flush=True)'''
+if old_load in model_source:
+    model_source = model_source.replace(old_load, new_load, 1)
+elif "[Leffa] Memory-mapped checkpoint load starting..." not in model_source:
+    raise SystemExit("Cannot locate LeffaModel checkpoint-loading block; model.py left unchanged.")
+compile(model_source, str(model_path), "exec")
+model_path.write_text(model_source, encoding="utf-8")
+print("Leffa model loader patched: FP16 before mmap checkpoint load.")
+
 # The upstream app downloads the entire 36.8 GB repository by default,
 # including two unused multi-GB checkpoints. Restrict it to VITON-HD assets.
 download_call = 'snapshot_download(repo_id="franciszzj/Leffa", local_dir="./ckpts")'
