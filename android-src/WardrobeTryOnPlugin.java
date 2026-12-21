@@ -115,7 +115,7 @@ public class WardrobeTryOnPlugin extends Plugin {
 
             stage="prepare-model-inputs";
             Fit pFit=fitSquare(person,Color.rgb(114,114,114));
-            Fit gFit=fitSquare(garment,Color.rgb(245,245,245));
+            Fit gFit=fitGarmentSquare(garment,Color.rgb(245,245,245));
             Fit pmFit=fitSquare(personMask,Color.BLACK);
             Fit gmFit=fitSquare(garmentMask,Color.BLACK);
             personFit=pFit.bitmap;garmentFit=gFit.bitmap;personMaskFit=pmFit.bitmap;garmentMaskFit=gmFit.bitmap;
@@ -250,6 +250,19 @@ public class WardrobeTryOnPlugin extends Plugin {
         // to the full square. Letterboxing here shifts the garment/person distribution
         // away from training and makes the output crop inconsistent with the model.
         Bitmap bitmap=Bitmap.createScaledBitmap(source,SIZE,SIZE,true);
+        return new Fit(bitmap,0,0,SIZE,SIZE);
+    }
+    private Fit fitGarmentSquare(Bitmap source,int background){
+        // Keep the garment's full silhouette and aspect ratio inside the square.
+        // The training garment inputs are square RGB canvases with a light background.
+        float scale=Math.min(SIZE/(float)source.getWidth(),SIZE/(float)source.getHeight());
+        int width=Math.max(1,Math.min(SIZE,Math.round(source.getWidth()*scale)));
+        int height=Math.max(1,Math.min(SIZE,Math.round(source.getHeight()*scale)));
+        int left=(SIZE-width)/2,top=(SIZE-height)/2;
+        Bitmap bitmap=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);canvas.drawColor(background);
+        Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.ANTI_ALIAS_FLAG);
+        canvas.drawBitmap(source,null,new android.graphics.Rect(left,top,left+width,top+height),paint);
         return new Fit(bitmap,0,0,SIZE,SIZE);
     }
 
