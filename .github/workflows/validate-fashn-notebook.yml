@@ -6,6 +6,7 @@ on:
     paths:
       - "training/WARDROBE_AI_FASHN_VTON_15_TEST.ipynb"
       - "training/validate_fashn_notebook.py"
+      - "training/patch_fashn_parser_free.py"
       - ".github/workflows/validate-fashn-notebook.yml"
   workflow_dispatch:
 permissions:
@@ -22,3 +23,9 @@ jobs:
           python-version: "3.11"
       - name: Validate notebook JSON and Python cells
         run: python training/validate_fashn_notebook.py
+      - name: Check parser-free patch against official upstream source
+        run: |
+          git clone --depth 1 https://github.com/fashn-AI/fashn-vton-1.5.git /content/fashn-vton-1.5
+          python training/patch_fashn_parser_free.py
+          python -m py_compile /content/fashn-vton-1.5/src/fashn_vton/pipeline.py /content/fashn-vton-1.5/src/fashn_vton/preprocessing/agnostic.py /content/fashn-vton-1.5/scripts/download_weights.py
+          ! grep -R "from fashn_human_parser" /content/fashn-vton-1.5/src/fashn_vton
