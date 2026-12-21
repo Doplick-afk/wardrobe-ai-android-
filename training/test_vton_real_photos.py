@@ -12,7 +12,7 @@ import argparse, io, json, zipfile
 from pathlib import Path
 import numpy as np
 import onnxruntime as ort
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 def member_for(names, rel, filename=None):
     token="test/"+rel+"/"
@@ -62,10 +62,10 @@ def main():
         results=[]
         for idx,(person_path,ag_path,mask_path) in enumerate(valid):
             garment_path=clothes[(idx*37)%len(clothes)]
-            person=load_member(zf,ag_path,"RGB").resize((size,size),Image.Resampling.BICUBIC)
-            garment=load_member(zf,garment_path,"RGB").resize((size,size),Image.Resampling.BICUBIC)
-            mask_img=load_member(zf,mask_path,"L").resize((size,size),Image.Resampling.NEAREST)
-            original=load_member(zf,person_path,"RGB").resize((size,size),Image.Resampling.BICUBIC)
+            person=ImageOps.fit(load_member(zf,ag_path,"RGB"),(size,size),method=Image.Resampling.BICUBIC)
+            garment=ImageOps.fit(load_member(zf,garment_path,"RGB"),(size,size),method=Image.Resampling.BICUBIC)
+            mask_img=ImageOps.fit(load_member(zf,mask_path,"L"),(size,size),method=Image.Resampling.NEAREST)
+            original=ImageOps.fit(load_member(zf,person_path,"RGB"),(size,size),method=Image.Resampling.BICUBIC)
             mask=tensor_mask(mask_img,size);coverage=float(mask.mean())
             if not .02<=coverage<=.85: raise RuntimeError(f"Suspicious garment-mask coverage {coverage:.3f} for {person_path}")
             pred=sess.run(None,{names[0]:tensor_image(person,size),names[1]:tensor_image(garment,size),names[2]:mask})[0]
