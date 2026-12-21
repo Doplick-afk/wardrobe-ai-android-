@@ -85,6 +85,7 @@ agnostic = agnostic.replace(
     "IDENTITY_FASHN_LABELS = ()\n",
     1,
 )
+agnostic = agnostic.replace("# Re-export constants from fashn_human_parser for convenience", "# Compatibility constants for the preprocessing package.", 1)
 agnostic_path.write_text(agnostic, encoding="utf-8")
 
 pyproject = pyproject_path.read_text(encoding="utf-8")
