@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Static validation for the FASHN VTON Colab notebook."""
+import json
+from pathlib import Path
+
+path = Path(__file__).with_name("WARDROBE_AI_FASHN_VTON_15_TEST.ipynb")
+notebook = json.loads(path.read_text(encoding="utf-8"))
+assert notebook.get("nbformat") == 4, "Expected nbformat 4"
+cells = notebook.get("cells", [])
+assert cells, "Notebook has no cells"
+code_cells = [cell for cell in cells if cell.get("cell_type") == "code"]
+assert len(code_cells) >= 4, "Expected setup, upload, inference and download code cells"
+for index, cell in enumerate(code_cells):
+    source = "".join(cell.get("source", []))
+    compile(source, f"{path.name}:cell-{index}", "exec")
+
+all_source = "\n".join("".join(cell.get("source", [])) for cell in cells)
+for required in (
+    "scripts/download_weights.py",
+    "from fashn_vton import TryOnPipeline",
+    "garment_photo_type=garment_photo_type",
+    "num_timesteps=num_timesteps",
+    "out.save('/content/wardrobe-ai-fashn-result.png')",
+):
+    assert required in all_source, f"Missing required inference step: {required}"
+print(f"PASS: {path.name} JSON valid; {len(code_cells)} code cells compile; inference contract present.")
