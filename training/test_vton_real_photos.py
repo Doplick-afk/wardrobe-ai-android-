@@ -48,8 +48,8 @@ def main():
     names=[x.name for x in ins]
     with zipfile.ZipFile(a.archive) as zf:
         all_names=zf.namelist()
-        people=sorted(n for n in all_names if "/test/image/" in n and not n.endswith("/"))
-        clothes=sorted(n for n in all_names if "/test/cloth/" in n and not n.endswith("/"))
+        people=sorted(n for n in all_names if "test/image/" in n and not n.endswith("/"))
+        clothes=sorted(n for n in all_names if "test/cloth/" in n and not n.endswith("/"))
         if not people or not clothes: raise RuntimeError("Could not find test/image and test/cloth in official VITON-HD archive")
         valid=[]
         for person_path in people:
