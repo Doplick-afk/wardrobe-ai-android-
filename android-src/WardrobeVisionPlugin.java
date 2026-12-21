@@ -94,32 +94,56 @@ public class WardrobeVisionPlugin extends Plugin {
         finally{if(outputs!=null)outputs.close();if(tensor!=null)tensor.close();if(inputBitmap!=null)inputBitmap.recycle();if(resized!=null)resized.recycle();if(source!=null&&!source.isRecycled())source.recycle();}
     }
 
-    // Detection coordinates are in letterboxed model space. Masks are exported in original photo coordinates.
+    // Supports both YOLO26 raw segmentation output [1,4+classes+maskDim,N]
+    // and end-to-end output [1,N,6+maskDim]. Raw boxes are cx,cy,w,h;
+    // end-to-end boxes are x1,y1,x2,y2,score,classId.
     private void decodeDetectionOutput(Object raw,long[] shape,Object protoRaw,long[] protoShape,
             int inputW,int inputH,int sourceW,int sourceH,float scale,int padX,int padY,JSArray result) throws Exception {
-        if(raw==null||shape==null||shape.length!=3||shape[2]<7)return;
+        if(raw==null||shape==null||shape.length!=3)throw new IllegalArgumentException("Unsupported YOLO detection tensor shape.");
         float[] values=new float[flattenSize(raw)];flatten(raw,values,new int[]{0});
-        int count=(int)shape[1],channels=(int)shape[2];
+        int dimA=(int)shape[1],dimB=(int)shape[2];
+        boolean channelFirst=dimA<dimB;
+        int channels=channelFirst?dimA:dimB;
+        int count=channelFirst?dimB:dimA;
         float[] prototypes=null;int maskChannels=0,maskH=0,maskW=0;
         if(protoRaw!=null&&protoShape!=null&&protoShape.length==4){
             maskChannels=(int)protoShape[1];maskH=(int)protoShape[2];maskW=(int)protoShape[3];
             prototypes=new float[flattenSize(protoRaw)];flatten(protoRaw,prototypes,new int[]{0});
             if(prototypes.length!=maskChannels*maskH*maskW)prototypes=null;
         }
+        final int classCount=CLASSES.length;
+        final boolean endToEnd=channels==6+maskChannels || channels==6;
+        if(!endToEnd && channels<4+classCount)throw new IllegalArgumentException("YOLO output has too few channels: "+channels);
+        if(prototypes!=null && !endToEnd && channels<4+classCount+maskChannels)
+            throw new IllegalArgumentException("YOLO mask coefficients are missing from output.");
         List<Detection> found=new ArrayList<>();
         for(int i=0;i<count;i++){
-            int base=i*channels;if(base+5>=values.length)break;
-            float score=values[base+4];int classId=Math.round(values[base+5]);
-            if(!Float.isFinite(score)||score<CONFIDENCE_THRESHOLD||classId<0||classId>=CLASSES.length)continue;
+            float v0=at(values,i,0,count,channels,channelFirst);
+            float v1=at(values,i,1,count,channels,channelFirst);
+            float v2=at(values,i,2,count,channels,channelFirst);
+            float v3=at(values,i,3,count,channels,channelFirst);
+            float score;int classId;float x1,y1,x2,y2;int coeffOffset;
+            if(endToEnd){
+                score=at(values,i,4,count,channels,channelFirst);
+                classId=Math.round(at(values,i,5,count,channels,channelFirst));
+                x1=v0;y1=v1;x2=v2;y2=v3;coeffOffset=6;
+            }else{
+                score=-Float.MAX_VALUE;classId=-1;
+                for(int c=0;c<classCount;c++){
+                    float candidate=at(values,i,4+c,count,channels,channelFirst);
+                    if(candidate>score){score=candidate;classId=c;}
+                }
+                x1=v0-v2/2f;y1=v1-v3/2f;x2=v0+v2/2f;y2=v1+v3/2f;
+                coeffOffset=4+classCount;
+            }
+            if(!Float.isFinite(score)||score<CONFIDENCE_THRESHOLD||classId<0||classId>=classCount)continue;
             Detection d=new Detection();d.classId=classId;d.score=score;
-            d.nx1=clamp(values[base]/inputW,0,1);d.ny1=clamp(values[base+1]/inputH,0,1);
-            d.nx2=clamp(values[base+2]/inputW,0,1);d.ny2=clamp(values[base+3]/inputH,0,1);
-            d.x1=clamp((values[base]-padX)/scale,0,sourceW);d.y1=clamp((values[base+1]-padY)/scale,0,sourceH);
-            d.x2=clamp((values[base+2]-padX)/scale,0,sourceW);d.y2=clamp((values[base+3]-padY)/scale,0,sourceH);
+            d.x1=clamp((x1-padX)/scale,0,sourceW);d.y1=clamp((y1-padY)/scale,0,sourceH);
+            d.x2=clamp((x2-padX)/scale,0,sourceW);d.y2=clamp((y2-padY)/scale,0,sourceH);
             if(d.x2<=d.x1||d.y2<=d.y1)continue;
-            if(prototypes!=null&&channels>=6+maskChannels){
+            if(prototypes!=null&&channels>=coeffOffset+maskChannels){
                 d.coefficients=new float[maskChannels];
-                for(int k=0;k<maskChannels;k++)d.coefficients[k]=values[base+6+k];
+                for(int k=0;k<maskChannels;k++)d.coefficients[k]=at(values,i,coeffOffset+k,count,channels,channelFirst);
             }
             found.add(d);
         }
@@ -135,6 +159,10 @@ public class WardrobeVisionPlugin extends Plugin {
             }
             result.put(item);
         }
+    }
+
+    private float at(float[] values,int detection,int channel,int count,int channels,boolean channelFirst){
+        return channelFirst?values[channel*count+detection]:values[detection*channels+channel];
     }
 
     private String makeMaskPngBase64(Detection d,float[] proto,int channels,int height,int width,
