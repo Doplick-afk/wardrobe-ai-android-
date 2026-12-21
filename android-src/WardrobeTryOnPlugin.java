@@ -213,12 +213,16 @@ public class WardrobeTryOnPlugin extends Plugin {
     private Bitmap protectFaceRegion(Bitmap person,Bitmap sourceMask) {
         if(person==null||sourceMask==null)throw new IllegalArgumentException("Фото человека или маска не загружены.");
         if(sourceMask.isRecycled())throw new IllegalStateException("Маска человека уже освобождена.");
-        Bitmap safe=sourceMask.copy(Bitmap.Config.ARGB_8888,false);
-        if(safe==null)throw new IllegalStateException("Не удалось скопировать маску человека.");
-        int width=safe.getWidth(),height=safe.getHeight();
+        int width=sourceMask.getWidth(),height=sourceMask.getHeight();
+        if(width<=0||height<=0)throw new IllegalArgumentException("Пустая маска человека.");
+        Bitmap safe=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(safe);
+        Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+        canvas.drawBitmap(sourceMask,0f,0f,paint);
         int[] pixels=new int[Math.multiplyExact(width,height)];
         safe.getPixels(pixels,0,width,0,0,width,height);
-        int headBottom=Math.max(1,Math.min(height,(int)Math.ceil(height*0.19f)));
+        // Keep a conservative head/face safety band unchanged in the original photo.
+        int headBottom=Math.max(1,Math.min(height,(int)Math.ceil(height*0.23f)));
         for(int y=0;y<headBottom;y++)for(int x=0;x<width;x++)pixels[y*width+x]=Color.BLACK;
         safe.setPixels(pixels,0,width,0,0,width,height);
         return safe;
