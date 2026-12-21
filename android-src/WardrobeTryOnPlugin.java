@@ -122,9 +122,14 @@ public class WardrobeTryOnPlugin extends Plugin {
 
             float[] maskValues=new float[SIZE*SIZE],personMaskValues=new float[SIZE*SIZE];
             int[] maskPixels=new int[SIZE*SIZE],personMaskPixels=new int[SIZE*SIZE];
-            garmentMaskFit.getPixels(maskPixels,0,SIZE,0,0,SIZE,SIZE);
+            // The training pipeline's third input is the target clothing region on the PERSON,
+            // not the alpha silhouette of the standalone garment. Feeding garment alpha here
+            // creates a semantic mismatch and produces meaningless coloured patches.
             personMaskFit.getPixels(personMaskPixels,0,SIZE,0,0,SIZE,SIZE);
-            for(int i=0;i<maskPixels.length;i++){maskValues[i]=Color.red(maskPixels[i])/255f;personMaskValues[i]=Color.red(personMaskPixels[i])/255f;}
+            for(int i=0;i<personMaskPixels.length;i++){
+                personMaskValues[i]=Color.red(personMaskPixels[i])/255f;
+                maskValues[i]=personMaskValues[i];
+            }
 
             blurred=boxBlur(personFit,8);
             int[] originalPixels=new int[SIZE*SIZE],blurPixels=new int[SIZE*SIZE],garmentPixels=new int[SIZE*SIZE];
@@ -241,15 +246,11 @@ public class WardrobeTryOnPlugin extends Plugin {
         Bitmap mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask.setPixels(out,0,w,0,0,w,h);return mask;
     }
     private Fit fitSquare(Bitmap source,int background){
-        float scale=Math.min(SIZE/(float)source.getWidth(),SIZE/(float)source.getHeight());
-        int width=Math.max(1,Math.min(SIZE,Math.round(source.getWidth()*scale)));
-        int height=Math.max(1,Math.min(SIZE,Math.round(source.getHeight()*scale)));
-        int left=(SIZE-width)/2,top=(SIZE-height)/2;
-        Bitmap bitmap=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);
-        Canvas canvas=new Canvas(bitmap);canvas.drawColor(background);
-        Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.ANTI_ALIAS_FLAG);
-        canvas.drawBitmap(source,null,new android.graphics.Rect(left,top,left+width,top+height),paint);
-        return new Fit(bitmap,left,top,width,height);
+        // Training uses torchvision Resize((256,256)), which stretches every input
+        // to the full square. Letterboxing here shifts the garment/person distribution
+        // away from training and makes the output crop inconsistent with the model.
+        Bitmap bitmap=Bitmap.createScaledBitmap(source,SIZE,SIZE,true);
+        return new Fit(bitmap,0,0,SIZE,SIZE);
     }
 
     private Bitmap limitSize(Bitmap source,int maxSide){
