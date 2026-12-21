@@ -22,7 +22,8 @@ for name in ('stable-diffusion-xl-1.0-inpainting-0.1', 'schp'):
 # The upstream app downloads the entire 36.8 GB repository by default,
 # including two unused multi-GB checkpoints. Restrict it to VITON-HD assets.
 download_call = 'snapshot_download(repo_id="franciszzj/Leffa", local_dir="./ckpts")'
-download_replacement = '''snapshot_download(
+download_replacement = '''print("[Leffa] Checkpoint download starting (VITON-HD assets only)...", flush=True)
+snapshot_download(
     repo_id="franciszzj/Leffa",
     local_dir="./ckpts",
     allow_patterns=[
@@ -33,11 +34,15 @@ download_replacement = '''snapshot_download(
         "openpose/**",
         "examples/**",
     ],
-)'''
+)
+print("[Leffa] Checkpoint download complete.", flush=True)'''
 if download_call in source:
     source = source.replace(download_call, download_replacement, 1)
 elif "allow_patterns=[" not in source:
     raise SystemExit("Cannot find upstream checkpoint download call; app.py left unchanged.")
+elif "[Leffa] Checkpoint download starting" not in source:
+    raise SystemExit("Checkpoint download block exists but lacks diagnostics; app.py left unchanged.")
+
 
 # Replace the entire predictor initialization preamble rather than matching
 # fragile implementation-specific AutoMasker/OpenPose snippets.
