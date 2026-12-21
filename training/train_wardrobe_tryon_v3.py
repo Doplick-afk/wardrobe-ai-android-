@@ -80,11 +80,15 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--resume", default="", help="Checkpoint to resume from")
+    parser.add_argument("--save-every", type=int, default=1)
     args = parser.parse_args()
 
     device = torch.device(args.device if args.device != "cuda" or torch.cuda.is_available() else "cpu")
     train_data = PairedTryOnDataset(args.data_root, args.manifest, "train", args.size, augment=True)
     val_data = PairedTryOnDataset(args.data_root, args.manifest, "val", args.size)
+    if device.type != "cuda":
+        raise SystemExit("CUDA GPU is required; refusing to run training on CPU.")
     if len(train_data) < 1000 or len(val_data) < 100:
         raise SystemExit(
             f"Need at least 1000 train and 100 validation triplets; found {len(train_data)} and {len(val_data)}."
@@ -102,8 +106,18 @@ def main():
     output = Path(args.out)
     output.mkdir(parents=True, exist_ok=True)
     best = float("inf")
+    start_epoch = 1
+    if args.resume:
+        checkpoint = torch.load(args.resume, map_location="cpu", weights_only=False)
+        model.load_state_dict(checkpoint["model"])
+        if "optimizer" in checkpoint: optimizer.load_state_dict(checkpoint["optimizer"])
+        if "scheduler" in checkpoint: scheduler.load_state_dict(checkpoint["scheduler"])
+        if "scaler" in checkpoint: scaler.load_state_dict(checkpoint["scaler"])
+        start_epoch = int(checkpoint.get("epoch", 0)) + 1
+        best = float(checkpoint.get("best_val_loss", checkpoint.get("val_loss", best)))
+        print(f"Resumed at epoch {start_epoch}; best={best:.5f}", flush=True)
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start_epoch, args.epochs + 1):
         model.train()
         train_total = 0.0
         for person, garment, mask, target in train_loader:
@@ -142,6 +156,10 @@ def main():
         )
         state = {
             "model": model.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict(),
+            "scaler": scaler.state_dict(),
+            "best_val_loss": best,
             "epoch": epoch,
             "train_loss": train_loss,
             "val_loss": val_loss,
@@ -150,7 +168,10 @@ def main():
         torch.save(state, output / "last.pt")
         if val_loss < best:
             best = val_loss
+            state["best_val_loss"] = best
             torch.save(state, output / "best.pt")
+        if args.save_every > 0 and epoch % args.save_every == 0:
+            torch.save(state, output / f"epoch-{epoch:04d}.pt")
     print("best validation loss", best)
 
 
