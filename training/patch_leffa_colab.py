@@ -65,8 +65,9 @@ new_load = '''        if pretrained_model != "" and pretrained_model is not None
                     mmap=True,
                     weights_only=True,
                 )
-            except TypeError:
-                # Compatibility fallback for older PyTorch versions.
+            except (TypeError, RuntimeError) as exc:
+                # Compatibility fallback when mmap/weights_only is unsupported.
+                print(f"[Leffa] mmap loading unavailable ({type(exc).__name__}); using standard CPU load.", flush=True)
                 checkpoint = torch.load(pretrained_model, map_location="cpu")
             self.load_state_dict(checkpoint)
             del checkpoint
