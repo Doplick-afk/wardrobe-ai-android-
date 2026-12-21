@@ -23,7 +23,7 @@ for name in ('stable-diffusion-xl-1.0-inpainting-0.1', 'schp'):
 # stage message, which means Python may be killed while importing dependencies.
 # AutoMasker is unused in the VITON-HD-only path and pulls extra dependencies.
 source = source.replace(
-    "from leffa_utils.garment_agnostic_mask_predictor import AutoMasker\\n",
+    "from leffa_utils.garment_agnostic_mask_predictor import AutoMasker\n",
     "",
 )
 import_markers = [
@@ -41,7 +41,7 @@ import_markers = [
 ]
 for statement, message in import_markers:
     if statement in source and message not in source:
-        source = source.replace(statement, f'print("{message}", flush=True)\\n{statement}', 1)
+        source = source.replace(statement, f'print("{message}", flush=True)\n{statement}', 1)
 
 # The upstream app downloads the entire 36.8 GB repository by default,
 # including two unused multi-GB checkpoints. Restrict it to VITON-HD assets.
