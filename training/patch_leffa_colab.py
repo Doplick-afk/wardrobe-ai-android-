@@ -38,10 +38,16 @@ snapshot_download(
 print("[Leffa] Checkpoint download complete.", flush=True)'''
 if download_call in source:
     source = source.replace(download_call, download_replacement, 1)
-elif "allow_patterns=[" not in source:
-    raise SystemExit("Cannot find upstream checkpoint download call; app.py left unchanged.")
+elif "allow_patterns=[" in source and "[Leffa] Checkpoint download starting" not in source:
+    # Upgrade the previously patched download call in an existing Colab checkout.
+    a = source.find("snapshot_download(")
+    b = source.find("\\n)", a)
+    if a < 0 or b < 0:
+        raise SystemExit("Cannot locate existing restricted snapshot_download block.")
+    b += 2
+    source = source[:a] + download_replacement + source[b:]
 elif "[Leffa] Checkpoint download starting" not in source:
-    raise SystemExit("Checkpoint download block exists but lacks diagnostics; app.py left unchanged.")
+    raise SystemExit("Cannot find checkpoint download call; app.py left unchanged.")
 
 
 # Replace the entire predictor initialization preamble rather than matching
