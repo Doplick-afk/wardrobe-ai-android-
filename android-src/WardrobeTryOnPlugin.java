@@ -63,9 +63,12 @@ public class WardrobeTryOnPlugin extends Plugin {
                 result.put("graphCompatible", compatible);
                 result.put("inputNames", new org.json.JSONArray(inputs));
                 result.put("outputNames", new org.json.JSONArray(outputs));
-                result.put("ready", compatible);
+                // A loadable graph is not proof of trained weights or acceptable visual quality.
+                // Keep the production readiness gate closed until physical-device and visual QA pass.
+                result.put("ready", false);
+                result.put("experimentalAvailable", compatible);
                 result.put("message", compatible
-                    ? "Локальная модель примерки загружена. Экспериментальная примерка доступна."
+                    ? "Экспериментальная ONNX-модель обнаружена. Качество и производительность на телефоне ещё не подтверждены."
                     : "Входы ONNX-модели не совпадают с ожидаемой схемой WARDROBE AI.");
             }
         } catch (Exception error) {
@@ -166,7 +169,13 @@ public class WardrobeTryOnPlugin extends Plugin {
                 stage="read-vton-output";
                 if(outputs.get("tryon_image").isEmpty())throw new IllegalStateException("ONNX output tryon_image отсутствует; доступны: "+session.getOutputNames());
                 Object raw=outputs.get("tryon_image").get().getValue();
-                float[] values=new float[3*SIZE*SIZE];flatten(raw,values,new int[]{0});
+                float[] values=new float[3*SIZE*SIZE];
+                int[] outputCount={0};
+                flatten(raw,values,outputCount);
+                if(outputCount[0]!=values.length)throw new IllegalStateException(
+                    "Неверный размер выхода модели: получено "+outputCount[0]+", ожидалось "+values.length+".");
+                for(int i=0;i<values.length;i++)if(Float.isNaN(values[i])||Float.isInfinite(values[i]))
+                    throw new IllegalStateException("Модель вернула некорректное значение в выходном тензоре (index "+i+").");
                 resultSquare=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);
                 int[] resultPixels=new int[SIZE*SIZE];
                 for(int i=0;i<resultPixels.length;i++)resultPixels[i]=Color.rgb(toByte(values[i]),toByte(values[SIZE*SIZE+i]),toByte(values[2*SIZE*SIZE+i]));
@@ -303,8 +312,13 @@ public class WardrobeTryOnPlugin extends Plugin {
     }
     private int toByte(float value){return Math.max(0,Math.min(255,Math.round((value+1f)*127.5f)));}
     private void flatten(Object value,float[] out,int[] position){
-        if(value instanceof Number){if(position[0]<out.length)out[position[0]++]=((Number)value).floatValue();return;}
-        if(value!=null&&value.getClass().isArray())for(int i=0;i<Array.getLength(value);i++)flatten(Array.get(value,i),out,position);
+        if(value instanceof Number){
+            if(position[0]>=out.length)throw new IllegalStateException("Выходной тензор модели содержит лишние значения.");
+            out[position[0]++]=((Number)value).floatValue();
+            return;
+        }
+        if(value!=null&&value.getClass().isArray())
+            for(int i=0;i<Array.getLength(value);i++)flatten(Array.get(value,i),out,position);
     }
     private static class Fit{final Bitmap bitmap;final int left,top,width,height;Fit(Bitmap b,int l,int t,int w,int h){bitmap=b;left=l;top=t;width=w;height=h;}}
 }
