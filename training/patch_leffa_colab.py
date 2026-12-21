@@ -1,54 +1,10 @@
 #!/usr/bin/env python3
-"""Trim the official Leffa demo to one VITON-HD pipeline for Colab T4."""
+"""Patch official Leffa demo for a single VITON-HD pipeline and T4 VRAM."""
 from pathlib import Path
 
 path = Path("/content/Leffa/app.py")
 source = path.read_text(encoding="utf-8")
-old = '''        self.mask_predictor = AutoMasker(
-            densepose_path="./ckpts/densepose",
-            schp_path="./ckpts/schp",
-        )
-
-        self.densepose_predictor = DensePosePredictor(
-            config_path="./ckpts/densepose/densepose_rcnn_R_50_FPN_s1x.yaml",
-            weights_path="./ckpts/densepose/model_final_162be9.pkl",
-        )
-
-        self.parsing = Parsing(
-            atr_path="./ckpts/humanparsing/parsing_atr.onnx",
-            lip_path="./ckpts/humanparsing/parsing_lip.onnx",
-        )
-
-        self.openpose = OpenPose(
-            body_model_path="./ckpts/openpose/body_pose_model.pth",
-        )
-
-        vt_model_hd = LeffaModel(
-            pretrained_model_name_or_path="./ckpts/stable-diffusion-inpainting",
-            pretrained_model="./ckpts/virtual_tryon.pth",
-            dtype="float16",
-        )
-        self.vt_inference_hd = LeffaInference(model=vt_model_hd)
-
-        vt_model_dc = LeffaModel(
-            pretrained_model_name_or_path="./ckpts/stable-diffusion-inpainting",
-            pretrained_model="./ckpts/virtual_tryon_dc.pth",
-            dtype="float16",
-        )
-        self.vt_inference_dc = LeffaInference(model=vt_model_dc)
-
-        pt_model = LeffaModel(
-            pretrained_model_name_or_path="./ckpts/stable-diffusion-xl-1.0-inpainting-0.1",
-            pretrained_model="./ckpts/pose_transfer.pth",
-            dtype="float16",
-        )
-        self.pt_inference = LeffaInference(model=pt_model)
-'''
-new = '''        # The upstream demo eagerly loads three diffusion pipelines plus an
-        # unused AutoMasker (which itself loads DensePose + two SCHP networks).
-        # That combination can trigger Colab SIGKILL on a T4. This test needs
-        # only VITON-HD, so initialize only its actual preprocessing + pipeline.
-        self.densepose_predictor = DensePosePredictor(
+old = '''        self.densepose_predictor = DensePosePredictor(
             config_path="./ckpts/densepose/densepose_rcnn_R_50_FPN_s1x.yaml",
             weights_path="./ckpts/densepose/model_final_162be9.pkl",
         )
@@ -66,14 +22,39 @@ new = '''        # The upstream demo eagerly loads three diffusion pipelines plu
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
         vt_model_hd = LeffaModel(
-            pretrained_model_name_or_path="./ckpts/stable-diffusion-inpainting",
-            pretrained_model="./ckpts/virtual_tryon.pth",
-            dtype="float16",
-        )
-        self.vt_inference_hd = LeffaInference(model=vt_model_hd)
+'''
+new = '''        import torch
+        print("[Leffa] Initializing preprocessors on CPU to reserve T4 VRAM...", flush=True)
+        _cuda_available = torch.cuda.is_available
+        torch.cuda.is_available = lambda: False
+        try:
+            self.densepose_predictor = DensePosePredictor(
+                config_path="./ckpts/densepose/densepose_rcnn_R_50_FPN_s1x.yaml",
+                weights_path="./ckpts/densepose/model_final_162be9.pkl",
+            )
+            self.parsing = Parsing(
+                atr_path="./ckpts/humanparsing/parsing_atr.onnx",
+                lip_path="./ckpts/humanparsing/parsing_lip.onnx",
+            )
+            self.openpose = OpenPose(
+                body_model_path="./ckpts/openpose/body_pose_model.pth",
+            )
+        finally:
+            torch.cuda.is_available = _cuda_available
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            print("[Leffa] GPU free GiB:", round(torch.cuda.mem_get_info()[0] / 1024**3, 2), flush=True)
+        print("[Leffa] Building VITON-HD pipeline only...", flush=True)
+        vt_model_hd = LeffaModel(
 '''
 if source.count(old) != 1:
-    raise SystemExit("Expected upstream LeffaPredictor initialization block exactly once; refusing unsafe patch.")
+    raise SystemExit("Expected preprocessor/model initialization block exactly once; refusing unsafe patch.")
 source = source.replace(old, new)
+source = source.replace(
+    '        self.vt_inference_hd = LeffaInference(model=vt_model_hd)\n',
+    '        self.vt_inference_hd = LeffaInference(model=vt_model_hd)\n        print("[Leffa] VITON-HD pipeline loaded.", flush=True)\n',
+    1,
+)
 path.write_text(source, encoding="utf-8")
-print("Patched official app.py: only VITON-HD pipeline; skipped unused AutoMasker, DressCode and pose-transfer models.")
+print("Patched app.py: CPU-only preprocessing models, one VITON-HD diffusion pipeline.")
