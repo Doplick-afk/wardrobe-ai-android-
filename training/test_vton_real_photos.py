@@ -83,13 +83,31 @@ def main():
             # Preserve palette indices: converting P-mode segmentation PNG
             # to L turns palette colors into luminance and destroys class IDs.
             with Image.open(io.BytesIO(zf.read(parse_path))) as parse_image:
+                source_mode=parse_image.mode
                 if parse_image.mode=="P":
                     parse_index=ImageOps.fit(parse_image,(size,size),Image.Resampling.NEAREST)
                     parse=np.asarray(parse_index,dtype=np.uint8)
+                elif parse_image.mode in ("L","I","I;16"):
+                    parse=np.asarray(fit(parse_image, size, Image.Resampling.NEAREST),dtype=np.uint8)
                 else:
-                    parse=np.asarray(fit(parse_image.convert("L"),size,Image.Resampling.NEAREST),dtype=np.uint8)
+                    parse_rgb=np.asarray(fit(parse_image.convert("RGB"),size,Image.Resampling.NEAREST),dtype=np.uint8)
+                    parse=parse_rgb
+                if len(results)<3:
+                    if parse.ndim==2:
+                        values,counts=np.unique(parse,return_counts=True)
+                        histogram=sorted(zip(values.tolist(),counts.tolist()),key=lambda x:-x[1])[:24]
+                    else:
+                        values,counts=np.unique(parse.reshape(-1,3),axis=0,return_counts=True)
+                        histogram=sorted([(v.tolist(),int(n)) for v,n in zip(values,counts)],key=lambda x:-x[1])[:24]
+                    print("PARSE_DIAGNOSTIC",parse_path,"mode",source_mode,"shape",parse.shape,"labels",histogram)
+                    parse_image.convert("RGB").save(out/f"parse_debug_{len(results)}.png")
             # LIP/VITON-HD upper-body clothing labels.
-            mask_arr=np.isin(parse,[5,6,7]).astype(np.float32)
+            if parse.ndim==2:
+                mask_arr=np.isin(parse,[5,6,7]).astype(np.float32)
+            else:
+                # RGB parse maps are color-coded; do not convert them to
+                # luminance because that destroys semantic class identity.
+                mask_arr=np.zeros(parse.shape[:2],dtype=np.float32)
             coverage=float(mask_arr.mean())
             if not .02<=coverage<=.65:
                 missing["mask"]+=1
