@@ -23,13 +23,12 @@ def find_member(names, folder, filename):
     if candidates: return sorted(candidates)[0]
     if folder=="image-parse":
         stem=Path(filename).stem.lower()
-        # Parsing assets in VITON-HD mirrors are sometimes placed in a
-        # versioned directory and named <person>_parse.png.
+        # VITON-HD stores agnostic parse maps under image-parse-agnostic-v3.2.
         for n in names:
-            low=n.replace("\\\\","/").lower()
-            base=Path(low).stem
-            parent=Path(low).parent.name
-            if "parse" in parent and (base==stem or base==stem+"_parse" or base==stem.replace("_00","_00_parse")):
+            normalized=n.replace("\\\\","/").lower()
+            base=Path(normalized).stem
+            parent=Path(normalized).parent.name
+            if parent.startswith("image-parse") and base in (stem,stem+"_parse"):
                 candidates.append(n)
             elif "parse" in base and (base.startswith(stem) or base.endswith(stem)):
                 candidates.append(n)
@@ -81,8 +80,15 @@ def main():
             if not all((image_path,cloth_path,parse_path)): continue
             original=fit(read(zf,image_path,"RGB"),size)
             garment=fit(read(zf,cloth_path,"RGB"),size)
-            parse=np.asarray(fit(read(zf,parse_path,"L"),size,Image.Resampling.NEAREST),dtype=np.uint8)
-            # VITON-HD label IDs 5,6,7 denote upper-body clothing classes.
+            # Preserve palette indices: converting P-mode segmentation PNG
+            # to L turns palette colors into luminance and destroys class IDs.
+            with Image.open(io.BytesIO(zf.read(parse_path))) as parse_image:
+                if parse_image.mode=="P":
+                    parse_index=ImageOps.fit(parse_image,(size,size),Image.Resampling.NEAREST)
+                    parse=np.asarray(parse_index,dtype=np.uint8)
+                else:
+                    parse=np.asarray(fit(parse_image.convert("L"),size,Image.Resampling.NEAREST),dtype=np.uint8)
+            # LIP/VITON-HD upper-body clothing labels.
             mask_arr=np.isin(parse,[5,6,7]).astype(np.float32)
             coverage=float(mask_arr.mean())
             if not .02<=coverage<=.65:
