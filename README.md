@@ -42,3 +42,12 @@ The project now contains original model source code and from-scratch training en
 - `training/train_wardrobe_vision_from_scratch.py` — trains the fashion segmentation model with `pretrained=False`.
 
 These are source code and training pipelines, not trained production models. No new checkpoint or measured try-on quality is claimed yet. Real training requires a rights-cleared paired dataset and suitable GPU compute. See `docs/OUR_OWN_MODELS.md`.
+
+
+## Next virtual try-on experiment (FASHN VTON 1.5)
+
+The failed from-scratch v3 model is retained for reference but is no longer the selected path. A separate GPU Colab test notebook and evaluation/licensing report are available on branch `experiment/fashn-vton-1-5-colab`:
+- `training/WARDROBE_AI_FASHN_VTON_15_TEST.ipynb`
+- `docs/FASHN_VTON_15_EVALUATION.md`
+
+This is a research evaluation only. FASHN's core VTON code/weights declare Apache-2.0, but its human-parser dependency has separate NVIDIA license terms. No Android integration or visual quality is claimed until real-photo tests pass.
