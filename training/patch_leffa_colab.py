@@ -7,6 +7,26 @@ if not path.is_file():
     raise SystemExit(f"Leffa app.py not found: {path}")
 source = path.read_text(encoding="utf-8")
 
+# The upstream app downloads the entire 36.8 GB repository by default,
+# including two unused multi-GB checkpoints. Restrict it to VITON-HD assets.
+download_call = 'snapshot_download(repo_id="franciszzj/Leffa", local_dir="./ckpts")'
+download_replacement = '''snapshot_download(
+    repo_id="franciszzj/Leffa",
+    local_dir="./ckpts",
+    allow_patterns=[
+        "virtual_tryon.pth",
+        "stable-diffusion-inpainting/**",
+        "densepose/**",
+        "humanparsing/**",
+        "openpose/**",
+        "examples/**",
+    ],
+)'''
+if download_call in source:
+    source = source.replace(download_call, download_replacement, 1)
+elif "allow_patterns=[" not in source:
+    raise SystemExit("Cannot find upstream checkpoint download call; app.py left unchanged.")
+
 # Replace the entire predictor initialization preamble rather than matching
 # fragile implementation-specific AutoMasker/OpenPose snippets.
 init_marker = "    def __init__(self):"
