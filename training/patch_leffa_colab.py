@@ -7,6 +7,18 @@ if not path.is_file():
     raise SystemExit(f"Leffa app.py not found: {path}")
 source = path.read_text(encoding="utf-8")
 
+# Delete unused checkpoints left by earlier full-repository downloads.
+import shutil
+ckpts = path.parent / 'ckpts'
+for name in ('pose_transfer.pth', 'virtual_tryon_dc.pth'):
+    target = ckpts / name
+    if target.is_file():
+        target.unlink()
+for name in ('stable-diffusion-xl-1.0-inpainting-0.1', 'schp'):
+    target = ckpts / name
+    if target.is_dir():
+        shutil.rmtree(target)
+
 # The upstream app downloads the entire 36.8 GB repository by default,
 # including two unused multi-GB checkpoints. Restrict it to VITON-HD assets.
 download_call = 'snapshot_download(repo_id="franciszzj/Leffa", local_dir="./ckpts")'
