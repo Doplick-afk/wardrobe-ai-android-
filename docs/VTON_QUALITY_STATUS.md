@@ -33,8 +33,33 @@ Do not mark VTON ready until all of the following are true:
 
 ### Candidate research notes
 
-- Mobile-VTON (CVPR 2026) is explicitly designed for offline mobile use and reports a 415M-parameter model, but its official repository places code and checkpoints under CC BY-NC-SA 4.0. It is not cleared for commercial deployment without separate permission.
-- FASHN VTON v1.5 publishes Apache-2.0 code and weights and supports local inference, but its documented weights total about 2 GB and the pipeline is built around a desktop/PyTorch runtime. The human-parser component has separate terms. It is a possible quality reference, not yet an Android-ready implementation.
-- DM-VTON reports speed on an NVIDIA T4; this is not evidence of speed or compatibility on an Android phone, and its complete model/data license chain still needs review.
+#### Mobile-VTON (CVPR 2026)
+
+- The paper/project page explicitly targets fully offline mobile inference and reports 415M parameters with 1024x768 output.
+- The official repository's code and checkpoints are CC BY-NC-SA 4.0. This is not cleared for commercial deployment without separate permission.
+- Important implementation gap: the public inference shell uses Accelerate with four processes, batch size 16, 28 denoising steps and bf16 at 1024x768. That is a research evaluation recipe, not a ready-to-integrate Android application. A dedicated mobile runtime, memory profile and target-device benchmark would still be needed.
+- Decision: valuable architecture/quality reference; reject for our commercial build unless licensing is separately resolved.
+
+#### FASHN VTON v1.5
+
+- The model card declares Apache-2.0 for the model; the repository also publishes Apache-2.0 code.
+- It is a 972M-parameter MMDiT, with about 2 GB try-on weights plus DWPose ONNX assets; the human-parser component has separate terms that must be cleared.
+- The published model card reports around 8 GB VRAM and about 5 seconds on an NVIDIA H100. These figures do not demonstrate feasibility on a phone.
+- Decision: strongest currently identified commercially permissive quality baseline, but not a direct Android candidate. Investigate distillation, low-rank/structured compression, reduced resolution and mobile NPU execution only if the resulting derivative model remains within license terms and quality remains acceptable.
+
+#### DM-VTON
+
+- The project README reports 40 FPS on one NVIDIA Tesla T4 and a 37 MB model/memory figure. This is a desktop-GPU result, not an Android benchmark.
+- The complete model, pretrained checkpoint and training-data license chain still needs verification before any commercial use.
+- Decision: investigate as a lightweight architecture reference, not as an already proven Android solution.
+
+### Current technical direction
+
+Do not continue training the randomly initialized custom VTON v3. Instead:
+1. Keep Android clothing detection/segmentation as a separate capability from try-on generation.
+2. Evaluate trained checkpoints first on real image pairs and inspect full-resolution outputs.
+3. Prefer a genuinely small student model or distilled generator over attempting to squeeze a 1B-parameter diffusion model directly onto a phone.
+4. Prototype Android inference with ONNX Runtime / NNAPI or an appropriate vendor NPU backend only after selecting a compatible architecture.
+5. Measure peak RAM, latency, thermal throttling and battery cost on the actual target device; emulator success is not a substitute.
 
 No candidate is approved solely from a paper, model-card claim, successful ONNX load, or desktop benchmark.
