@@ -14,7 +14,6 @@ import onnxruntime as ort
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 def find_member(names, folder, filename):
-    # Dataset mirrors vary in root directory and parsing suffix conventions.
     target=filename.lower()
     candidates=[]
     for n in names:
@@ -22,12 +21,17 @@ def find_member(names, folder, filename):
         if len(parts)>=3 and parts[-2]==folder.lower() and parts[-1]==target:
             candidates.append(n)
     if candidates: return sorted(candidates)[0]
-    # Some VITON-HD mirrors store parsing as <person>_parse.png.
     if folder=="image-parse":
         stem=Path(filename).stem.lower()
+        # Parsing assets in VITON-HD mirrors are sometimes placed in a
+        # versioned directory and named <person>_parse.png.
         for n in names:
-            parts=n.replace("\\\\","/").lower().split("/")
-            if len(parts)>=3 and parts[-2]==folder.lower() and Path(parts[-1]).stem in (stem,stem+"_parse",stem.replace("_0","_0_parse")):
+            low=n.replace("\\\\","/").lower()
+            base=Path(low).stem
+            parent=Path(low).parent.name
+            if "parse" in parent and (base==stem or base==stem+"_parse" or base==stem.replace("_00","_00_parse")):
+                candidates.append(n)
+            elif "parse" in base and (base.startswith(stem) or base.endswith(stem)):
                 candidates.append(n)
     return sorted(candidates)[0] if candidates else None
 
@@ -62,6 +66,8 @@ def main():
         for folder in ("image","cloth","image-parse"):
             found=[n for n in all_names if f"/{folder}/" in n.replace("\\\\","/")]
             print("Folder",folder,"count",len(found),"examples",found[:3])
+        if "parse" in folder:
+            print("Parsing-like archive entries:",[n for n in all_names if "parse" in n.lower()][:60])
         results=[]
         missing={"person":0,"cloth":0,"parse":0,"mask":0}
         for person_file,cloth_file in pairs:
