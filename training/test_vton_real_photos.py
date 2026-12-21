@@ -45,6 +45,38 @@ def image_tensor(im,size):
     a=np.asarray(fit(im.convert("RGB"),size),dtype=np.float32)/127.5-1.0
     return a.transpose(2,0,1)[None]
 
+def estimate_upper_body_mask(parse: np.ndarray) -> np.ndarray:
+    """Recover the erased upper-garment area from VITON-HD agnostic parsing.
+
+    The agnostic parsing intentionally removes upper-clothing labels. Its
+    background label (0) therefore marks the erased torso as well as the
+    exterior background. Restrict it to the person torso band bounded by
+    head/face above and lower-body labels below, and exclude arm labels.
+    """
+    if parse.ndim != 2:
+        return np.zeros(parse.shape[:2], dtype=np.float32)
+    h, w = parse.shape
+    yy, xx = np.indices((h, w))
+    head_y = np.where(np.isin(parse, [2, 13]))[0]
+    lower_y = np.where(np.isin(parse, [9, 10, 12]))[0]
+    if head_y.size == 0:
+        return np.zeros((h, w), dtype=np.float32)
+    top = min(h - 1, int(head_y.max() + 0.025 * h))
+    bottom = int(lower_y.min()) if lower_y.size else int(0.82 * h)
+    bottom = min(h - 1, max(top + int(0.12 * h), bottom))
+    # Central torso corridor; retain only pixels marked as removed/background
+    # by the agnostic parser, never arms, face, hair, pants or skirt.
+    left, right = int(0.22 * w), int(0.78 * w)
+    torso = (yy >= top) & (yy <= bottom) & (xx >= left) & (xx <= right)
+    erased = parse == 0
+    protected = np.isin(parse, [2, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19])
+    mask = torso & erased & ~protected
+    # Remove tiny isolated holes/noise; preserve the semantic contour.
+    from PIL import ImageFilter
+    m = Image.fromarray((mask.astype(np.uint8) * 255), "L")
+    m = m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    return (np.asarray(m, dtype=np.uint8) >= 128).astype(np.float32)
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--model",required=True);p.add_argument("--archive",required=True)
@@ -68,6 +100,7 @@ def main():
         if "parse" in folder:
             print("Parsing-like archive entries:",[n for n in all_names if "parse" in n.lower()][:60])
         results=[]
+        debug_count=0
         missing={"person":0,"cloth":0,"parse":0,"mask":0}
         for person_file,cloth_file in pairs:
             stem=person_file.rsplit(".",1)[0]+".png"
@@ -92,7 +125,7 @@ def main():
                 else:
                     parse_rgb=np.asarray(fit(parse_image.convert("RGB"),size,Image.Resampling.NEAREST),dtype=np.uint8)
                     parse=parse_rgb
-                if len(results)<3:
+                if debug_count<3:
                     if parse.ndim==2:
                         values,counts=np.unique(parse,return_counts=True)
                         histogram=sorted(zip(values.tolist(),counts.tolist()),key=lambda x:-x[1])[:24]
@@ -100,19 +133,22 @@ def main():
                         values,counts=np.unique(parse.reshape(-1,3),axis=0,return_counts=True)
                         histogram=sorted([(v.tolist(),int(n)) for v,n in zip(values,counts)],key=lambda x:-x[1])[:24]
                     print("PARSE_DIAGNOSTIC",parse_path,"mode",source_mode,"shape",parse.shape,"labels",histogram)
-                    parse_image.convert("RGB").save(out/f"parse_debug_{len(results)}.png")
-            # LIP/VITON-HD upper-body clothing labels.
-            if parse.ndim==2:
-                mask_arr=np.isin(parse,[5,6,7]).astype(np.float32)
-            else:
-                # RGB parse maps are color-coded; do not convert them to
-                # luminance because that destroys semantic class identity.
-                mask_arr=np.zeros(parse.shape[:2],dtype=np.float32)
+                    parse_image.convert("RGB").save(out/f"parse_debug_{debug_count}.png")
+                    original.save(out/f"original_debug_{debug_count}.jpg",quality=90)
+                    garment.save(out/f"garment_debug_{debug_count}.jpg",quality=90)
+                    debug_count+=1
+            # The VITON-HD archive contains AGNOSTIC parsing, where upper
+            # clothing has already been erased (label 0), not original
+            # garment classes 5/6/7. Recover only the enclosed torso area.
+            mask_arr=estimate_upper_body_mask(parse)
             coverage=float(mask_arr.mean())
+            print("MASK_DIAGNOSTIC",person_file,"coverage",round(coverage,4))
             if not .02<=coverage<=.65:
                 missing["mask"]+=1
                 continue
             mask_img=Image.fromarray(np.uint8(mask_arr*255),"L")
+            if len(results)<3:
+                mask_img.save(out/f"mask_debug_{len(results)}.png")
             blurred=original.filter(ImageFilter.GaussianBlur(19))
             person=Image.composite(blurred,original,mask_img)
             mask=mask_arr[None,None]
