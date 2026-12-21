@@ -24,7 +24,7 @@ jobs:
       - name: Validate application UI and JavaScript
         run: node scripts/check-html.mjs
       - name: Validate Python training pipeline syntax
-        run: python -m py_compile training/prepare_fashionpedia.py training/train_wardrobe_vision.py training/evaluate_wardrobe_vision.py training/train_wardrobe_vision_from_scratch.py training/wardrobe_vision_model.py training/train_wardrobe_vision_unet.py training/infer_wardrobe_vision.py training/wardrobe_tryon_model.py training/train_wardrobe_tryon.py training/infer_wardrobe_tryon.py training/wardrobe_tryon_model_v2.py training/train_wardrobe_tryon_v2.py training/infer_wardrobe_tryon_v2.py training/test_wardrobe_tryon_v2.py training/prepare_glance_vton.py training/wardrobe_tryon_model_v3.py training/train_wardrobe_tryon_v3.py training/infer_wardrobe_tryon_v3.py training/test_wardrobe_tryon_v3.py training/export_wardrobe_tryon_v3.py
+        run: python -m py_compile training/prepare_fashionpedia.py training/train_wardrobe_vision.py training/evaluate_wardrobe_vision.py training/train_wardrobe_vision_from_scratch.py training/wardrobe_vision_model.py training/train_wardrobe_vision_unet.py training/infer_wardrobe_vision.py training/wardrobe_tryon_model.py training/train_wardrobe_tryon.py training/infer_wardrobe_tryon.py training/wardrobe_tryon_model_v2.py training/train_wardrobe_tryon_v2.py training/infer_wardrobe_tryon_v2.py training/test_wardrobe_tryon_v2.py training/prepare_glance_vton.py training/wardrobe_tryon_model_v3.py training/train_wardrobe_tryon_v3.py training/infer_wardrobe_tryon_v3.py training/test_wardrobe_tryon_v3.py training/export_wardrobe_tryon_v3.py training/test_vton_real_photos.py
       - run: npx cap add android
       - name: Add offline Android fashion vision engine
         run: node scripts/patch-android.mjs
@@ -110,3 +110,22 @@ jobs:
       - name: Run mask-guided VTON v3 CPU smoke test
         working-directory: training
         run: python test_wardrobe_tryon_v3.py
+
+  real-photo-vton-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ONNX runtime and dataset reader
+        run: python -m pip install --disable-pip-version-check numpy pillow onnxruntime datasets
+      - name: Run VTON model on real VITON-HD catalog photos
+        run: python training/test_vton_real_photos.py --model android-src/assets/vton/wardrobe-tryon-v3.onnx --samples 8 --out real-photo-vton-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wardrobe-ai-real-photo-vton-results
+          path: real-photo-vton-results/
+          if-no-files-found: warn
+          retention-days: 30
